@@ -150,3 +150,9 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_SSL
 SECURE_HSTS_PRELOAD = env_bool("INSTITUTE_HSTS_PRELOAD", False) if SECURE_SSL else False
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# In your test settings or conftest
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
