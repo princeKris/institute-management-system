@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Student reports | Institute ERP{% endblock %}
+{% block topbar_title %}Reports{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'reports:index' %}">Reports</a> / Students</span>{% endblock %}
+{% block page_title %}Student and admission report{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Master, category, course, trainer, schedule{% if form.fee_status %}, fee-status{% endif %}, and admission-period views.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&amp;{% endif %}export=students">Export students</a><a class="btn btn-outline-secondary" href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&amp;{% endif %}export=enrollments">Export enrollments</a>{% endblock %}
+
+{% block content %}
+<form method="get" class="filter-bar">
+  {% for field in form %}<div class="form-group{% if field.name == 'q' %} search-field{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+  <button class="btn btn-outline-primary" type="submit">Apply filters</button><a class="btn btn-outline-secondary" href="{% url 'reports:students' %}">Clear</a>
+</form>
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+{% if students %}
+<div class="table-card"><div class="card-header d-flex align-items-center justify-content-between"><h2 class="mb-0">Student register</h2><span class="result-summary">{{ students_page.paginator.count }} record{{ students_page.paginator.count|pluralize }}</span></div><div class="table-responsive"><table class="table"><thead><tr><th>Student</th><th>Category</th><th>Contact</th><th>Branch</th><th>Joined</th><th>Enrollments</th><th>Status</th></tr></thead><tbody>
+  {% for student in students %}<tr><td><a href="{{ student.get_absolute_url }}">{{ student.full_name }}</a><br><span class="small text-muted">{{ student.student_code }}{% if student.reference_number %} / {{ student.reference_number }}{% endif %}</span></td><td>{{ student.category.name }}</td><td>{{ student.phone }}{% if student.email %}<br><span class="small text-muted">{{ student.email }}</span>{% endif %}</td><td>{{ student.branch.branch_name }}</td><td>{{ student.joining_date|date:"d-m-Y" }}</td><td>{% for enrollment in student.report_enrollments %}<a href="{{ enrollment.get_absolute_url }}">{{ enrollment.course.course_code }}</a>{% if enrollment.primary_trainer %}<span class="small text-muted"> / {{ enrollment.primary_trainer.full_name }}</span>{% endif %}<br>{% empty %}<span class="text-muted">None</span>{% endfor %}</td><td>{% if student.status == "ACTIVE" %}<span class="badge badge-success">Active</span>{% elif student.status == "COMPLETED" %}<span class="badge badge-info">Completed</span>{% else %}<span class="badge badge-secondary">{{ student.get_status_display }}</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+  {% include "reports/_pagination.html" with page=students_page page_parameter="students_page" query_string=students_query label="Student register" %}
+  {% else %}<div class="empty-state"><span aria-hidden="true">S</span><h2>No matching students</h2><p>Change or clear the filters to broaden this report.</p></div>{% endif %}
+
+  {% if enrollments %}
+  <div class="table-card mt-4"><div class="card-header d-flex align-items-center justify-content-between"><h2 class="mb-0">Admission and enrollment register</h2><span class="result-summary">{{ enrollments_page.paginator.count }} enrollment{{ enrollments_page.paginator.count|pluralize }}</span></div><div class="table-responsive"><table class="table"><thead><tr><th>Admission</th><th>Student</th><th>Course</th><th>Trainer</th><th>Expected completion</th><th>Branch</th><th>Status</th></tr></thead><tbody>
+  {% for enrollment in enrollments %}<tr><td>{{ enrollment.join_date|date:"d-m-Y" }}<br><span class="small text-muted">{{ enrollment.enrollment_code }}</span></td><td><a href="{{ enrollment.student.get_absolute_url }}">{{ enrollment.student.full_name }}</a><br><span class="small text-muted">{{ enrollment.student.student_code }}</span></td><td><a href="{{ enrollment.get_absolute_url }}">{{ enrollment.course.course_code }}</a><br><span class="small text-muted">{{ enrollment.course.name }}</span></td><td>{{ enrollment.primary_trainer.full_name|default:"Unassigned" }}</td><td>{{ enrollment.expected_completion_date|date:"d-m-Y"|default:"-" }}</td><td>{{ enrollment.branch.branch_name }}</td><td>{% if enrollment.status == "ACTIVE" %}<span class="badge badge-success">Active</span>{% elif enrollment.status == "COMPLETED" %}<span class="badge badge-info">Completed</span>{% else %}<span class="badge badge-secondary">{{ enrollment.get_status_display }}</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+  {% include "reports/_pagination.html" with page=enrollments_page page_parameter="enrollments_page" query_string=enrollments_query label="Enrollment register" %}
+  {% endif %}
+{% endblock %}

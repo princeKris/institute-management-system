@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ payment.receipt_number }} | Institute ERP{% endblock %}
+{% block topbar_title %}Fee receipt{% endblock %}
+{% block extra_css %}<style>@media print{.sidebar,.topbar,.page-header,.messages,.receipt-actions{display:none!important}.app-main,.content{margin:0!important;padding:0!important}.receipt-card{box-shadow:none!important;border:1px solid #333!important}}</style>{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'fees:payment_list' %}">Payments</a> / {{ payment.receipt_number }}</span>{% endblock %}
+{% block page_title %}Payment receipt{% endblock %}
+{% block page_actions %}<span class="receipt-actions"><button class="btn btn-outline-secondary" type="button" onclick="window.print()">Print</button>{% if payment.status == "ACTIVE" and perms.fees.void_payment %}<a class="btn btn-outline-danger" href="{% url 'fees:payment_void' payment.pk %}">Void receipt</a>{% endif %}</span>{% endblock %}
+{% block content %}
+  <section class="card form-card receipt-card">
+    <div class="panel-header"><div><p class="eyebrow">Institute fee receipt</p><h2>{{ payment.receipt_number }}</h2></div>{% if payment.status == "VOID" %}<span class="badge badge-danger">VOID</span>{% else %}<span class="badge badge-success">ACTIVE</span>{% endif %}</div>
+    {% if payment.status == "VOID" %}<div class="alert alert-danger m-3"><strong>This receipt is void.</strong> {{ payment.void_reason }}<br><span class="small">Voided by {{ payment.voided_by.get_username }} on {{ payment.voided_at|date:"d-m-Y H:i" }}.</span></div>{% endif %}
+    <section class="form-section"><div class="detail-grid"><dl class="detail-list"><div><dt>Student</dt><dd>{{ payment.fee_account.enrollment.student.full_name }}</dd></div><div><dt>Student code</dt><dd>{{ payment.fee_account.enrollment.student.student_code }}</dd></div><div><dt>Enrollment</dt><dd>{{ payment.fee_account.enrollment.enrollment_code }}</dd></div><div><dt>Course</dt><dd>{{ payment.fee_account.enrollment.course.name }}</dd></div><div><dt>Branch</dt><dd>{{ payment.fee_account.enrollment.branch.branch_name }}</dd></div></dl><dl class="detail-list"><div><dt>Payment date</dt><dd>{{ payment.payment_date|date:"d-m-Y" }}</dd></div><div><dt>Amount</dt><dd><strong>&#8377;{{ payment.amount|floatformat:2 }}</strong></dd></div><div><dt>Mode</dt><dd>{{ payment.get_payment_mode_display }}</dd></div><div><dt>Reference</dt><dd>{{ payment.reference_number|default:"—" }}</dd></div><div><dt>Received by</dt><dd>{{ payment.received_by.get_full_name|default:payment.received_by.get_username }}</dd></div><div><dt>Entered at</dt><dd>{{ payment.created_at|date:"d-m-Y H:i" }}</dd></div></dl></div>{% if payment.notes %}<p><strong>Notes:</strong> {{ payment.notes }}</p>{% endif %}</section>
+    <div class="form-actions receipt-actions"><a class="btn btn-outline-secondary" href="{% url 'fees:account_detail' payment.fee_account.pk %}">Back to fee account</a></div>
+  </section>
+{% endblock %}

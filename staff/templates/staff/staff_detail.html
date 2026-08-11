@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}{{ staff_member.full_name }} | Institute ERP{% endblock %}
+{% block topbar_title %}Staff management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'staff:staff_list' %}">Staff</a> / {{ staff_member.staff_code }}</span>{% endblock %}
+{% block page_title %}Staff profile{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Contact and employment information for {{ staff_member.staff_code }}.</p>{% endblock %}
+{% block page_actions %}
+  {% if perms.staff.change_staff %}
+    <a class="btn btn-outline-primary" href="{% url 'staff:staff_update' staff_member.pk %}">Edit</a>
+    <form method="post" action="{% url 'staff:staff_toggle_status' staff_member.pk %}" onsubmit="return confirm('{% if staff_member.is_active %}Deactivate this staff member and disable the linked login account?{% else %}Reactivate this staff record? The linked login will remain disabled.{% endif %}')">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="{% if staff_member.is_active %}INACTIVE{% else %}ACTIVE{% endif %}">
+      {% if staff_member.is_active %}<button class="btn btn-outline-danger" type="submit">Deactivate</button>{% else %}<button class="btn btn-outline-success" type="submit">Reactivate</button>{% endif %}
+    </form>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="panel profile-header" aria-labelledby="staff-name">
+  <span class="profile-photo">
+    {% if staff_member.photo %}<img src="{{ staff_member.photo.url }}" alt="Photo of {{ staff_member.full_name }}">{% else %}<span aria-hidden="true">{{ staff_member.first_name|first|upper }}{{ staff_member.last_name|first|upper }}</span>{% endif %}
+  </span>
+  <div class="flex-grow-1">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h2 id="staff-name" class="mb-0">{{ staff_member.full_name }}</h2>
+      {% if staff_member.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-secondary">Inactive</span>{% endif %}
+    </div>
+    <p class="muted mb-1">{{ staff_member.staff_code }} &middot; {{ staff_member.designation }}</p>
+    <div class="profile-meta"><span>{{ staff_member.branch.branch_name }}</span><span>{{ staff_member.phone }}</span>{% if staff_member.email %}<span>{{ staff_member.email }}</span>{% endif %}</div>
+  </div>
+</section>
+
+{% if not staff_member.is_active and staff_member.user_id and not staff_member.user.is_active %}
+  <div class="alert alert-warning mt-3" role="status">The linked login account <strong>{{ staff_member.user.get_username }}</strong> is disabled. Reactivating this staff record does not restore login access automatically.</div>
+{% endif %}
+
+<div class="detail-grid">
+  <section class="panel detail-card" aria-labelledby="contact-details-heading">
+    <h2 id="contact-details-heading">Contact details</h2>
+    <dl class="detail-list">
+      <div><dt>Phone</dt><dd>{{ staff_member.phone }}</dd></div>
+      <div><dt>Email</dt><dd>{{ staff_member.email|default:"Not provided" }}</dd></div>
+      <div><dt>Address</dt><dd>{{ staff_member.address|default:"Not provided"|linebreaksbr }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel detail-card" aria-labelledby="employment-details-heading">
+    <h2 id="employment-details-heading">Employment details</h2>
+    <dl class="detail-list">
+      <div><dt>Designation</dt><dd>{{ staff_member.designation }}</dd></div>
+      <div><dt>Joining date</dt><dd>{{ staff_member.joining_date|date:"d-m-Y" }}</dd></div>
+      <div><dt>Qualification</dt><dd>{{ staff_member.qualification|default:"Not provided" }}</dd></div>
+      <div><dt>Specialization</dt><dd>{{ staff_member.specialization|default:"Not provided" }}</dd></div>
+      <div><dt>Branch</dt><dd>{{ staff_member.branch.branch_name }}</dd></div>
+      <div>
+        <dt>Linked login</dt>
+        <dd>{% if staff_member.user_id %}{{ staff_member.user.get_username }} &middot; {% if staff_member.user.is_active %}<span class="text-success">Enabled</span>{% else %}<span class="text-muted">Disabled</span>{% endif %}{% else %}Not linked{% endif %}</dd>
+      </div>
+    </dl>
+  </section>
+</div>
+
+<p class="small text-muted mt-4 mb-0">Created {{ staff_member.created_at|date:"d-m-Y H:i" }} &middot; Last updated {{ staff_member.updated_at|date:"d-m-Y H:i" }}</p>
+{% endblock %}

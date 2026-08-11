@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Student categories | Institute ERP{% endblock %}
+{% block topbar_title %}Student management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'students:student_list' %}">Students</a> / Categories</span>{% endblock %}
+{% block page_title %}Student categories{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Manage configurable categories without changing source code.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'students:student_list' %}">Students</a>
+  {% if perms.students.add_studentcategory %}<a class="btn btn-primary" href="{% url 'students:category_create' %}">Add category</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if categories %}
+  <div class="table-card">
+    <div class="card-header d-flex align-items-center justify-content-between"><h2 class="mb-0">Configured categories</h2><span class="result-summary">{{ categories|length }} categor{{ categories|length|pluralize:"y,ies" }}</span></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for category in categories %}
+            <tr>
+              <td><strong>{{ category.name }}</strong><br><span class="small text-muted">{{ category.student_count }} student{{ category.student_count|pluralize }}</span></td>
+              <td class="text-muted">{{ category.description|default:"Not provided"|truncatechars:100 }}</td>
+              <td>{% if category.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-secondary">Inactive</span>{% endif %}</td>
+              <td><div class="table-actions">{% if perms.students.change_studentcategory %}<a class="btn btn-sm btn-outline-primary" href="{% url 'students:category_update' category.pk %}">Edit</a><form method="post" action="{% url 'students:category_toggle_status' category.pk %}">{% csrf_token %}{% if category.is_active %}<input type="hidden" name="action" value="deactivate"><button class="btn btn-sm btn-outline-danger" type="submit">Deactivate</button>{% else %}<input type="hidden" name="action" value="reactivate"><button class="btn btn-sm btn-outline-success" type="submit">Reactivate</button>{% endif %}</form>{% endif %}</div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state"><span aria-hidden="true">CT</span><h2>No categories configured</h2><p>Add the first category used to classify student records.</p>{% if perms.students.add_studentcategory %}<a class="btn btn-primary" href="{% url 'students:category_create' %}">Add category</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.full_name }}{% else %}Add staff member{% endif %} | Institute ERP{% endblock %}
+{% block topbar_title %}Staff management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'staff:staff_list' %}">Staff</a> / {% if object %}<a href="{% url 'staff:staff_detail' object.pk %}">{{ object.staff_code }}</a> / Edit{% else %}Add{% endif %}</span>{% endblock %}
+{% block page_title %}{% if object %}Edit staff member{% else %}Add staff member{% endif %}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Fields marked with * are required.</p>{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" novalidate class="card form-card">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger m-3" role="alert"><strong>Please correct the form.</strong>{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <section class="form-section" aria-labelledby="identity-heading">
+    <div class="form-section-title"><h2 id="identity-heading">Identity</h2><p>Core staff details and an optional profile photo.</p></div>
+    <div class="form-grid">
+      <div class="col-12 col-lg-4">{% include "staff/_field.html" with field=form.staff_code %}</div>
+      <div class="col-12 col-md-6 col-lg-4">{% include "staff/_field.html" with field=form.first_name %}</div>
+      <div class="col-12 col-md-6 col-lg-4">{% include "staff/_field.html" with field=form.last_name %}</div>
+      <div class="col-12 col-lg-6">{% include "staff/_field.html" with field=form.photo %}</div>
+    </div>
+  </section>
+
+  <section class="form-section" aria-labelledby="contact-heading">
+    <div class="form-section-title"><h2 id="contact-heading">Contact</h2><p>How the institute can reach this staff member.</p></div>
+    <div class="form-grid">
+      <div class="col-12 col-md-6">{% include "staff/_field.html" with field=form.phone %}</div>
+      <div class="col-12 col-md-6">{% include "staff/_field.html" with field=form.email %}</div>
+      <div class="col-12">{% include "staff/_field.html" with field=form.address %}</div>
+    </div>
+  </section>
+
+  <section class="form-section" aria-labelledby="employment-heading">
+    <div class="form-section-title"><h2 id="employment-heading">Employment</h2><p>Institute assignment, expertise, and optional system access.</p></div>
+    <div class="form-grid">
+      <div class="col-12 col-md-6">{% include "staff/_field.html" with field=form.designation %}</div>
+      <div class="col-12 col-md-6">{% include "staff/_field.html" with field=form.joining_date %}</div>
+      <div class="col-12 col-md-6">{% include "staff/_field.html" with field=form.qualification %}</div>
+      <div class="col-12 col-md-6">{% include "staff/_field.html" with field=form.specialization %}</div>
+      <div class="col-12 col-md-6">{% include "staff/_field.html" with field=form.branch %}</div>
+      {% if form.user %}<div class="col-12 col-md-6">{% include "staff/_field.html" with field=form.user %}</div>{% endif %}
+    </div>
+  </section>
+
+  <div class="form-actions">
+    {% if object %}<a class="btn btn-outline-secondary" href="{% url 'staff:staff_detail' object.pk %}">Cancel</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'staff:staff_list' %}">Cancel</a>{% endif %}
+    <button class="btn btn-primary" type="submit">{% if object %}Save changes{% else %}Add staff member{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

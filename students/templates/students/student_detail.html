@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load attendance_tags %}
+
+{% block title %}{{ student.full_name }} | Institute ERP{% endblock %}
+{% block topbar_title %}Student management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'students:student_list' %}">Students</a> / {{ student.student_code }}</span>{% endblock %}
+{% block page_title %}Student profile{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Master record for {{ student.student_code }}.</p>{% endblock %}
+{% block page_actions %}
+  {% if perms.students.change_student %}
+    <a class="btn btn-outline-primary" href="{% url 'students:student_update' student.pk %}">Edit</a>
+    <form method="post" action="{% url 'students:student_toggle_status' student.pk %}" onsubmit="return confirm('{% if student.is_active %}Deactivate this student without deleting their history?{% else %}Reactivate this student for current operations?{% endif %}')">
+      {% csrf_token %}<input type="hidden" name="action" value="{% if student.is_active %}deactivate{% else %}reactivate{% endif %}">
+      {% if student.is_active %}<button class="btn btn-outline-danger" type="submit">Deactivate</button>{% else %}<button class="btn btn-outline-success" type="submit">Reactivate</button>{% endif %}
+    </form>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="panel profile-header" aria-labelledby="student-name">
+  <span class="profile-photo">{% if student.photo %}<img src="{{ student.photo.url }}" alt="Photo of {{ student.full_name }}">{% else %}<span aria-hidden="true">{{ student.first_name|first|upper }}{{ student.last_name|first|upper }}</span>{% endif %}</span>
+  <div class="flex-grow-1">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h2 id="student-name" class="mb-0">{{ student.full_name }}</h2>
+      {% if student.status == "ACTIVE" %}<span class="badge badge-success">Active</span>{% elif student.status == "INACTIVE" %}<span class="badge badge-secondary">Inactive</span>{% elif student.status == "COMPLETED" %}<span class="badge badge-info">Completed</span>{% else %}<span class="badge badge-warning">Archived</span>{% endif %}
+    </div>
+    <p class="muted mb-1">{{ student.student_code }}{% if student.reference_number %} &middot; Reference {{ student.reference_number }}{% endif %}</p>
+    <div class="profile-meta"><span>{{ student.category.name }}</span><span>{{ student.branch.branch_name }}</span><span>{{ student.phone }}</span>{% if student.email %}<span>{{ student.email }}</span>{% endif %}</div>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <section class="panel detail-card" aria-labelledby="personal-heading">
+    <h2 id="personal-heading">Personal details</h2>
+    <dl class="detail-list">
+      <div><dt>Category</dt><dd>{{ student.category.name }}</dd></div>
+      <div><dt>Date of birth</dt><dd>{{ student.date_of_birth|date:"d-m-Y"|default:"Not provided" }}</dd></div>
+      <div><dt>Gender</dt><dd>{{ student.get_gender_display|default:"Not provided" }}</dd></div>
+      <div><dt>Joining date</dt><dd>{{ student.joining_date|date:"d-m-Y" }}</dd></div>
+      <div><dt>Branch</dt><dd>{{ student.branch.branch_name }}</dd></div>
+      <div><dt>Reference number</dt><dd>{{ student.reference_number|default:"Not provided" }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel detail-card" aria-labelledby="contact-details-heading">
+    <h2 id="contact-details-heading">Contact details</h2>
+    <dl class="detail-list">
+      <div><dt>Phone</dt><dd><a href="tel:{{ student.phone }}">{{ student.phone }}</a></dd></div>
+      <div><dt>Alternate phone</dt><dd>{{ student.alternate_phone|default:"Not provided" }}</dd></div>
+      <div><dt>Email</dt><dd>{% if student.email %}<a href="mailto:{{ student.email }}">{{ student.email }}</a>{% else %}Not provided{% endif %}</dd></div>
+      <div><dt>City</dt><dd>{{ student.city|default:"Not provided" }}</dd></div>
+      <div class="col-12"><dt>Address</dt><dd>{% if student.address_line_1 or student.address_line_2 or student.state or student.pincode %}{{ student.address_line_1 }}{% if student.address_line_2 %}<br>{{ student.address_line_2 }}{% endif %}{% if student.city or student.state or student.pincode %}<br>{{ student.city }}{% if student.city and student.state %}, {% endif %}{{ student.state }} {{ student.pincode }}{% endif %}{% else %}Not provided{% endif %}</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel detail-card" aria-labelledby="background-details-heading">
+    <h2 id="background-details-heading">Education and work</h2>
+    <dl class="detail-list">
+      <div><dt>Qualification</dt><dd>{{ student.qualification|default:"Not provided" }}</dd></div>
+      <div><dt>Institution</dt><dd>{{ student.institution_name|default:"Not provided" }}</dd></div>
+      <div><dt>Company</dt><dd>{{ student.company_name|default:"Not provided" }}</dd></div>
+      <div><dt>Occupation</dt><dd>{{ student.occupation|default:"Not provided" }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel detail-card" aria-labelledby="guardian-details-heading">
+    <h2 id="guardian-details-heading">Guardian and notes</h2>
+    <dl class="detail-list">
+      <div><dt>Guardian name</dt><dd>{{ student.guardian_name|default:"Not provided" }}</dd></div>
+      <div><dt>Guardian phone</dt><dd>{{ student.guardian_phone|default:"Not provided" }}</dd></div>
+      <div class="col-12"><dt>Notes</dt><dd>{{ student.notes|default:"No notes recorded"|linebreaksbr }}</dd></div>
+    </dl>
+  </section>
+</div>
+
+{% if perms.enrollments.view_enrollment %}
+<section class="panel mt-4" aria-labelledby="enrollments-heading">
+  <div class="panel-header">
+    <div>
+      <h2 id="enrollments-heading">Ongoing courses</h2>
+      <p class="page-subtitle">Active and on-hold enrollments. Completing one course does not complete the student's master record or another course.</p>
+    </div>
+    {% if perms.enrollments.add_enrollment %}<a class="btn btn-sm btn-primary" href="{% url 'enrollments:enrollment_create' %}?student={{ student.pk }}">Add enrollment</a>{% endif %}
+  </div>
+  {% if ongoing_enrollments %}
+    {% include "students/_enrollment_table.html" with enrollment_rows=ongoing_enrollments %}
+    {% include "includes/pagination.html" with page_obj=ongoing_enrollments pagination_query=ongoing_query page_parameter="ongoing_page" pagination_label="Ongoing course pages" %}
+  {% else %}
+    <div class="empty-inline">No active or on-hold course enrollment.</div>
+  {% endif %}
+</section>
+
+{% if completed_enrollments.paginator.count %}
+<section class="panel mt-4" aria-labelledby="completed-enrollments-heading">
+  <div class="panel-header"><div><h2 id="completed-enrollments-heading">Completed courses</h2><p class="page-subtitle">Finished course enrollments with their preserved history.</p></div><span class="result-summary">{{ completed_enrollments.paginator.count }} completed</span></div>
+  {% include "students/_enrollment_table.html" with enrollment_rows=completed_enrollments %}
+  {% include "includes/pagination.html" with page_obj=completed_enrollments pagination_query=completed_query page_parameter="completed_page" pagination_label="Completed course pages" %}
+</section>
+{% endif %}
+
+{% if closed_enrollments.paginator.count %}
+<section class="panel mt-4" aria-labelledby="closed-enrollments-heading">
+  <div class="panel-header"><div><h2 id="closed-enrollments-heading">Closed courses</h2><p class="page-subtitle">Discontinued or cancelled enrollments retained for history.</p></div><span class="result-summary">{{ closed_enrollments.paginator.count }} closed</span></div>
+  {% include "students/_enrollment_table.html" with enrollment_rows=closed_enrollments %}
+  {% include "includes/pagination.html" with page_obj=closed_enrollments pagination_query=closed_query page_parameter="closed_page" pagination_label="Closed course pages" %}
+</section>
+{% endif %}
+{% endif %}
+
+{% if perms.attendance.view_attendancerecord %}
+<section class="panel mt-4" aria-labelledby="attendance-heading">
+  <div class="panel-header"><div><h2 id="attendance-heading">Recent attendance</h2><p class="page-subtitle">Actual session status and completed attended duration.</p></div><a class="btn btn-sm btn-outline-secondary" href="{% url 'attendance:attendance_history' %}?q={{ student.student_code|urlencode }}">Full history</a></div>
+  {% if recent_attendance %}<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Date</th><th>Enrollment / course</th><th>Status</th><th>Source</th><th>Duration</th></tr></thead><tbody>{% for record in recent_attendance %}<tr><td><a href="{{ record.get_absolute_url }}">{{ record.date|date:"d-m-Y" }}</a></td><td>{{ record.enrollment.enrollment_code }} / {{ record.enrollment.course.course_code }}</td><td>{{ record.get_status_display }}</td><td>{{ record.get_source_display }}</td><td>{{ record.total_duration|duration_hm }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-inline">No attendance has been recorded for this student.</div>{% endif %}
+</section>
+{% endif %}
+
+<p class="small text-muted mt-4 mb-0">Created {{ student.created_at|date:"d-m-Y H:i" }} &middot; Last updated {{ student.updated_at|date:"d-m-Y H:i" }}</p>
+{% endblock %}

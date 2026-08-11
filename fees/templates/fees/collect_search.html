@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Collect payment | Institute ERP{% endblock %}
+{% block topbar_title %}Fee management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'fees:account_list' %}">Fees</a> / Collect</span>{% endblock %}
+{% block page_title %}Collect payment{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Find the correct student enrollment before issuing a receipt.</p>{% endblock %}
+{% block content %}
+  <form method="get" class="filter-bar" role="search"><div class="form-group"><label for="collect-q">Student or enrollment</label><input class="form-control" id="collect-q" name="q" value="{{ query }}" placeholder="Name, code, reference or phone" autofocus></div><button class="btn btn-primary" type="submit">Search</button></form>
+  <section class="panel"><div class="table-responsive"><table class="table"><thead><tr><th>Student</th><th>Enrollment</th><th>Course</th><th class="text-end">Final fee</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th></th></tr></thead><tbody>
+    {% for account in accounts %}<tr><td>{{ account.enrollment.student.full_name }}<br><span class="small text-muted">{{ account.enrollment.student.student_code }}</span></td><td>{{ account.enrollment.enrollment_code }}</td><td>{{ account.enrollment.course.name }}</td><td class="text-end">&#8377;{{ account.final_fee|floatformat:2 }}</td><td class="text-end">&#8377;{{ account.paid_total|floatformat:2 }}</td><td class="text-end"><strong>&#8377;{{ account.balance|floatformat:2 }}</strong></td><td><a class="btn btn-sm btn-primary" href="{% url 'fees:payment_create' account.pk %}">Select</a></td></tr>{% empty %}<tr><td colspan="7"><div class="empty-inline">{% if query %}No outstanding fee account matched your search.{% else %}Enter a student name, code, phone or enrollment number.{% endif %}</div></td></tr>{% endfor %}
+  </tbody></table></div>{% include "fees/_pagination.html" %}</section>
+{% endblock %}

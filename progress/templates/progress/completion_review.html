@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Completion review | {{ enrollment.enrollment_code }}{% endblock %}
+{% block topbar_title %}Course completion review{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'progress:progress_list' %}">Progress</a> / <a href="{% url 'progress:progress_detail' enrollment.pk %}">{{ enrollment.enrollment_code }}</a> / Review</span>{% endblock %}
+{% block page_title %}Completion review{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ enrollment.student.full_name }} &middot; {{ enrollment.course.name }}</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'progress:progress_detail' enrollment.pk %}">Topic progress</a><a class="btn btn-outline-primary" href="{{ enrollment.get_absolute_url }}">Enrollment</a>{% endblock %}
+
+{% block content %}
+{% include "progress/_summary.html" %}
+<div class="detail-grid"><section class="panel detail-card"><h2>Academic readiness</h2>{% if summary.academic_percentage == None %}<div class="alert alert-warning">The course has no configured active topics, so academic completion cannot be assessed.</div>{% elif summary.completed_topic_count == summary.active_topic_count %}<div class="alert alert-success">All {{ summary.active_topic_count }} active syllabus topics are complete.</div>{% else %}<div class="alert alert-warning">{{ incomplete_progress|length }} topic{{ incomplete_progress|length|pluralize }} still need work.</div><ul>{% for progress in incomplete_progress %}<li>{{ progress.topic.module.title }} / {{ progress.topic.title }} &mdash; {{ progress.get_status_display }}</li>{% endfor %}</ul>{% endif %}</section><section class="panel detail-card"><h2>Hours context</h2><dl class="detail-list"><div><dt>Attended hours</dt><dd>{{ summary.attended_hours|floatformat:2 }}</dd></div><div><dt>Planned hours</dt><dd>{{ enrollment.course.planned_training_hours|default_if_none:"Not configured" }}</dd></div><div><dt>Hours percentage</dt><dd>{% if summary.training_hours_percentage != None %}{{ summary.training_hours_percentage|floatformat:2 }}%{% else %}Not available{% endif %}</dd></div><div><dt>Enrollment status</dt><dd>{{ enrollment.get_status_display }}</dd></div></dl><p class="small text-muted mt-3 mb-0">Hours support the review but do not determine syllabus completion.</p></section></div>
+{% if enrollment.status != "COMPLETED" and summary.active_topic_count and summary.completed_topic_count == summary.active_topic_count %}<div class="alert alert-info mt-4">Syllabus work is complete. A manager can now review other requirements and mark the enrollment Completed from its enrollment profile.</div>{% endif %}
+{% endblock %}

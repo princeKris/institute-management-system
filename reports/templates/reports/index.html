@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Reports | Institute ERP{% endblock %}
+{% block topbar_title %}Reports{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs">Reports</span>{% endblock %}
+{% block page_title %}Report center{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Operational registers, performance summaries, and financial reconciliation.</p>{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+  {% if perms.reports.view_student_reports %}<a class="panel detail-card" href="{% url 'reports:students' %}"><p class="eyebrow">Students</p><h2>Student and admission reports</h2><p class="page-subtitle">Master list, status, category, course, trainer, schedule day, and admission period{% if perms.fees.view_feeaccount or perms.reports.view_fee_reports %}, with authorized fee-status filtering{% endif %}.</p></a>{% endif %}
+  {% if perms.reports.view_attendance_reports %}<a class="panel detail-card" href="{% url 'reports:attendance' %}"><p class="eyebrow">Attendance</p><h2>Attendance and training hours</h2><p class="page-subtitle">Daily detail and monthly student summaries, including completed segment hours.</p></a>{% endif %}
+  {% if perms.reports.view_progress_reports %}<a class="panel detail-card" href="{% url 'reports:progress' %}"><p class="eyebrow">Progress</p><h2>Syllabus and course completion</h2><p class="page-subtitle">Academic topic completion and attended hours shown independently.</p></a>{% endif %}
+  {% if perms.reports.view_fee_reports %}<a class="panel detail-card" href="{% url 'reports:fees' %}"><p class="eyebrow">Fees</p><h2>Collections and outstanding fees</h2><p class="page-subtitle">Account balances, due states, daily/monthly filtering, and payment history.</p></a>{% endif %}
+</div>
+{% if not perms.reports.view_student_reports and not perms.reports.view_attendance_reports and not perms.reports.view_progress_reports and not perms.reports.view_fee_reports %}<div class="empty-state"><span aria-hidden="true">R</span><h2>No report access</h2><p>Your role has not been granted a report permission.</p></div>{% endif %}
+{% endblock %}

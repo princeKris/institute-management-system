@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load static attendance_tags tz %}
+
+{% block title %}Today's Attendance | Institute ERP{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'attendance/attendance.css' %}">{% endblock %}
+{% block topbar_title %}Attendance operations{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs">Attendance / Today</span>{% endblock %}
+{% block page_title %}Today's attendance{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ on_date|date:"l, d-m-Y" }} &middot; expected arrivals, live sessions, and walk-ins.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'attendance:attendance_history' %}">Attendance history</a>{% endblock %}
+
+{% block content %}
+<div class="stat-grid attendance-stats">
+  <article class="stat-card stat-indigo"><span class="stat-icon" aria-hidden="true">EX</span><div><span>Expected today</span><strong>{{ expected_count }}</strong><small>Active scheduled enrollments</small></div></article>
+  <article class="stat-card stat-amber"><span class="stat-icon" aria-hidden="true">NA</span><div><span>Not arrived</span><strong>{{ not_arrived|length }}</strong><small>No check-in recorded yet</small></div></article>
+  <article class="stat-card stat-cyan"><span class="stat-icon" aria-hidden="true">IN</span><div><span>Currently in</span><strong>{{ currently_in_count }}</strong><small>Open attendance segments</small></div></article>
+  <article class="stat-card stat-rose"><span class="stat-icon" aria-hidden="true">OK</span><div><span>Completed today</span><strong>{{ completed_count }}</strong><small>Checked-out attendance</small></div></article>
+</div>
+
+<form method="get" class="filter-bar" role="search">
+  <div class="form-group search-field">
+    <label for="walk-in-search">Find a walk-in</label>
+    <input class="form-control" id="walk-in-search" name="q" type="search" value="{{ walk_in_query }}" placeholder="Student, enrollment, phone, or course">
+  </div>
+  <div class="form-group">
+    <label for="today-branch">Branch</label>
+    <select class="form-select" id="today-branch" name="branch">
+      <option value="">All accessible branches</option>
+      {% for branch in branches %}<option value="{{ branch.pk }}"{% if selected_branch == branch.pk|stringformat:'s' %} selected{% endif %}>{{ branch.branch_name }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-outline-primary" type="submit">Search</button>
+  {% if walk_in_query or selected_branch %}<a class="btn btn-outline-secondary" href="{% url 'attendance:attendance_today' %}">Clear</a>{% endif %}
+</form>
+
+{% if walk_in_query %}
+  <section class="attendance-section" aria-labelledby="walk-in-heading">
+    <div class="panel-header"><div><span class="eyebrow">Ad-hoc attendance</span><h2 id="walk-in-heading">Walk-in search results</h2></div><span class="result-summary">Up to 20 results</span></div>
+    {% if walk_in_rows %}
+      <div class="table-card"><div class="table-responsive"><table class="table"><thead><tr><th>Student</th><th>Enrollment</th><th>Course</th><th>Today's state</th><th class="text-end">Action</th></tr></thead><tbody>
+        {% for row in walk_in_rows %}<tr>
+          <td><strong>{{ row.enrollment.student.full_name }}</strong><br><span class="small text-muted">{{ row.enrollment.student.student_code }} &middot; {{ row.enrollment.student.phone }}</span></td>
+          <td><a href="{{ row.enrollment.get_absolute_url }}">{{ row.enrollment.enrollment_code }}</a><br><span class="small text-muted">{{ row.enrollment.branch.branch_name }}</span></td>
+          <td>{{ row.enrollment.course.course_code }}<br><span class="small text-muted">{{ row.enrollment.course.name }}</span></td>
+          <td>{% if row.open_segment %}<span class="badge badge-info">Currently in</span>{% elif row.record %}<span class="badge badge-secondary">{{ row.record.get_status_display }}</span>{% else %}<span class="text-muted">No attendance</span>{% endif %}</td>
+          <td><div class="attendance-actions">
+            {% if row.open_segment and perms.attendance.change_attendancesegment %}
+              <form method="post" action="{% url 'attendance:attendance_check_out' row.open_segment.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-success" type="submit">Check out</button></form>
+            {% elif perms.attendance.add_attendancerecord and perms.attendance.add_attendancesegment %}
+              <details class="attendance-details"><summary class="btn btn-sm btn-primary">Check in</summary><div class="attendance-popover">
+                <form method="post" action="{% url 'attendance:attendance_check_in' row.enrollment.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <div class="form-group"><label for="walkin-trainer-{{ row.enrollment.pk }}">Actual trainer</label><select class="form-select" id="walkin-trainer-{{ row.enrollment.pk }}" name="trainer"><option value="">No trainer selected</option>{% for trainer in row.trainers %}<option value="{{ trainer.pk }}"{% if row.default_trainer_id == trainer.pk %} selected{% endif %}>{{ trainer.full_name }}</option>{% endfor %}</select></div>
+                  <label class="form-check"><input class="form-check-input" type="checkbox" name="mark_as_late"> Mark as late</label>
+                  <button class="btn btn-primary w-100 mt-2" type="submit">Confirm check-in</button>
+                </form>
+              </div></details>
+            {% endif %}
+          </div></td>
+        </tr>{% endfor %}
+      </tbody></table></div></div>
+    {% else %}<div class="empty-state"><span aria-hidden="true">?</span><h2>No active enrollment found</h2><p>Try a student code, enrollment code, phone number, name, or course.</p></div>{% endif %}
+  </section>
+{% endif %}
+
+<section class="attendance-section" aria-labelledby="expected-heading">
+  <div class="panel-header"><div><span class="eyebrow">Schedule</span><h2 id="expected-heading">Expected students</h2></div><span class="result-summary">{{ expected_count }} enrollment{{ expected_count|pluralize }}</span></div>
+  {% if expected_rows %}
+    <div class="table-card"><div class="table-responsive"><table class="table"><thead><tr><th>Time</th><th>Student</th><th>Course</th><th>Source</th><th>Status</th><th class="text-end">Action</th></tr></thead><tbody>
+      {% for row in expected_rows %}<tr>
+        <td class="attendance-snapshot">{% for start_time, end_time in row.time_slots %}<strong>{{ start_time|time:"H:i" }}</strong>-{{ end_time|time:"H:i" }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+        <td><a href="{% url 'students:student_detail' row.enrollment.student.pk %}">{{ row.enrollment.student.full_name }}</a><br><span class="small text-muted">{{ row.enrollment.student.student_code }} &middot; {{ row.enrollment.student.phone }}</span></td>
+        <td>{{ row.enrollment.course.course_code }}<br><span class="small text-muted">{{ row.enrollment.enrollment_code }}</span></td>
+        <td><span class="badge badge-info">{{ row.source_label }}</span></td>
+        <td>{% if row.open_segment %}<span class="badge badge-info">Currently in</span><br><span class="small text-muted">since {{ row.open_segment.check_in|localtime|time:"H:i" }}</span>{% elif row.record and row.record.has_completed_segment %}<span class="badge badge-success">Completed</span><br><span class="small text-muted">{{ row.record.completed_duration|duration_hm }}</span>{% elif row.record %}<span class="badge badge-secondary">{{ row.record.get_status_display }}</span>{% else %}<span class="badge badge-warning">Not arrived</span>{% endif %}</td>
+        <td><div class="attendance-actions">
+          {% if row.open_segment and perms.attendance.change_attendancesegment %}
+            <form method="post" action="{% url 'attendance:attendance_check_out' row.open_segment.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-success" type="submit">Check out</button></form>
+          {% elif perms.attendance.add_attendancerecord and perms.attendance.add_attendancesegment %}
+            <details class="attendance-details"><summary class="btn btn-sm btn-primary">{% if row.record and row.record.has_completed_segment %}Check in again{% else %}Check in{% endif %}</summary><div class="attendance-popover">
+              <form method="post" action="{% url 'attendance:attendance_check_in' row.enrollment.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="form-group"><label for="trainer-{{ row.enrollment.pk }}">Actual trainer</label><select class="form-select" id="trainer-{{ row.enrollment.pk }}" name="trainer"><option value="">No trainer selected</option>{% for trainer in row.trainers %}<option value="{{ trainer.pk }}"{% if row.default_trainer_id == trainer.pk %} selected{% endif %}>{{ trainer.full_name }}</option>{% endfor %}</select></div>
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="mark_as_late"> Mark as late</label>
+                <button class="btn btn-primary w-100 mt-2" type="submit">Confirm check-in</button>
+              </form>
+            </div></details>
+          {% endif %}
+          {% if perms.attendance.add_attendancerecord and perms.attendance.change_attendancerecord and not row.open_segment and not row.record.has_completed_segment %}
+            <details class="attendance-details"><summary class="btn btn-sm btn-outline-secondary">Mark status</summary><div class="attendance-popover">
+              <form method="post" action="{% url 'attendance:attendance_mark_status' row.enrollment.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><div class="form-group"><label for="status-{{ row.enrollment.pk }}">Attendance status</label><select class="form-select" id="status-{{ row.enrollment.pk }}" name="status">{% for value, label in status_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div><div class="form-group"><label for="status-notes-{{ row.enrollment.pk }}">Notes</label><textarea class="form-control" id="status-notes-{{ row.enrollment.pk }}" name="notes" rows="2"></textarea></div><button class="btn btn-primary w-100" type="submit">Save status</button></form>
+            </div></details>
+          {% endif %}
+          {% if row.record %}<a class="btn btn-sm btn-outline-secondary" href="{{ row.record.get_absolute_url }}">Details</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody></table></div></div>
+    {% include "includes/pagination.html" with page_obj=expected_rows pagination_query=expected_query page_parameter="expected_page" pagination_label="Expected attendance pages" %}
+  {% else %}<div class="empty-state"><span aria-hidden="true">0</span><h2>No students are expected today</h2><p>Use walk-in search for an ad-hoc attendance session.</p></div>{% endif %}
+</section>
+
+<div class="dashboard-grid attendance-section">
+  <section class="panel" aria-labelledby="currently-in-heading"><div class="panel-header"><div><span class="eyebrow">Live</span><h2 id="currently-in-heading">Currently checked in</h2></div></div>
+    {% if currently_in %}<div class="setup-list">{% for record in currently_in %}<a class="setup-item" href="{{ record.get_absolute_url }}"><span class="setup-number">IN</span><span><strong>{{ record.enrollment.student.full_name }}</strong><small>{{ record.enrollment.course.course_code }} &middot; since {{ record.open_segment.check_in|localtime|time:"H:i" }}</small></span><span class="setup-arrow">›</span></a>{% endfor %}</div>{% include "includes/pagination.html" with page_obj=currently_in pagination_query=currently_in_query page_parameter="in_page" pagination_label="Currently checked-in pages" %}{% else %}<p class="muted mb-0">No open attendance sessions.</p>{% endif %}
+  </section>
+  <section class="panel" aria-labelledby="completed-heading"><div class="panel-header"><div><span class="eyebrow">Finished</span><h2 id="completed-heading">Completed today</h2></div></div>
+    {% if completed %}<div class="setup-list">{% for record in completed %}<a class="setup-item" href="{{ record.get_absolute_url }}"><span class="setup-number">OK</span><span><strong>{{ record.enrollment.student.full_name }}</strong><small>{{ record.completed_duration|duration_hm }} &middot; {{ record.get_status_display }}</small></span><span class="setup-arrow">›</span></a>{% endfor %}</div>{% include "includes/pagination.html" with page_obj=completed pagination_query=completed_query page_parameter="completed_page" pagination_label="Completed attendance pages" %}{% else %}<p class="muted mb-0">No completed sessions yet.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

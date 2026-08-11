@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Page not found · Institute ERP{% endblock %}
+{% block page_title %}Page not found{% endblock %}
+{% block content %}{% include "includes/error_card.html" with error_code="404" error_title="That page is not available." error_message="It may have moved, or the record may no longer be accessible." %}{% endblock %}
+{% block auth_content %}<div class="auth-error">{% include "includes/error_card.html" with error_code="404" error_title="Page not found" error_message="The address may be incorrect, or you may need to sign in." %}</div>{% endblock %}

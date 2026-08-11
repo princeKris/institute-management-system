@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Void {{ payment.receipt_number }} | Institute ERP{% endblock %}
+{% block topbar_title %}Fee management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'fees:payment_receipt' payment.pk %}">{{ payment.receipt_number }}</a> / Void</span>{% endblock %}
+{% block page_title %}Void payment receipt{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">The original receipt remains permanently visible and the balance increases by &#8377;{{ payment.amount|floatformat:2 }}.</p>{% endblock %}
+{% block content %}
+  {% if payment.status == "VOID" %}<div class="alert alert-info">This receipt is already void. No further change is possible.</div>{% endif %}
+  <form method="post" novalidate class="card form-card">{% csrf_token %}<section class="form-section"><div class="form-section-title"><h2>{{ payment.receipt_number }}</h2><p>{{ payment.fee_account.enrollment.student.full_name }} &middot; {{ payment.payment_date|date:"d-m-Y" }} &middot; &#8377;{{ payment.amount|floatformat:2 }}</p></div>{% include "fees/_field.html" with field=form.reason %}</section><div class="form-actions"><a class="btn btn-outline-secondary" href="{% url 'fees:payment_receipt' payment.pk %}">Cancel</a>{% if payment.status == "ACTIVE" %}<button class="btn btn-danger" type="submit">Confirm void</button>{% endif %}</div></form>
+{% endblock %}

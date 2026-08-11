@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Audit log | Institute ERP{% endblock %}
+{% block topbar_title %}Administration{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs">Administration / Audit log</span>{% endblock %}
+{% block page_title %}Audit log{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Read-only history of important system activity.</p>{% endblock %}
+
+{% block content %}
+<form method="get" class="filter-bar" role="search">
+  <div class="form-group search-field">
+    <label for="audit-search">Search events</label>
+    <input id="audit-search" class="form-control" type="search" name="q" value="{{ search_query }}" placeholder="Description, action, object, ID, or user">
+  </div>
+  <div class="form-group">
+    <label for="audit-action">Action</label>
+    <select id="audit-action" class="form-select" name="action">
+      <option value="">All actions</option>
+      {% for action in action_options %}<option value="{{ action }}"{% if action_filter == action %} selected{% endif %}>{{ action }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="audit-object-type">Object type</label>
+    <select id="audit-object-type" class="form-select" name="object_type">
+      <option value="">All object types</option>
+      {% for object_type in object_type_options %}<option value="{{ object_type }}"{% if object_type_filter == object_type %} selected{% endif %}>{{ object_type }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="audit-user">User</label>
+    <select id="audit-user" class="form-select" name="user">
+      <option value="">All users</option>
+      <option value="system"{% if user_filter == "system" %} selected{% endif %}>System / deleted user</option>
+      {% for audit_user in user_options %}<option value="{{ audit_user.pk }}"{% if user_filter == audit_user.pk|stringformat:'s' %} selected{% endif %}>{{ audit_user.get_username }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="audit-date-from">From date</label>
+    <input id="audit-date-from" class="form-control" type="date" name="date_from" value="{{ date_from }}">
+  </div>
+  <div class="form-group">
+    <label for="audit-date-to">To date</label>
+    <input id="audit-date-to" class="form-control" type="date" name="date_to" value="{{ date_to }}">
+  </div>
+  <button class="btn btn-outline-primary" type="submit">Apply filters</button>
+  {% if search_query or action_filter or object_type_filter or user_filter or date_from or date_to %}<a class="btn btn-outline-secondary" href="{% url 'audit:audit_list' %}">Clear</a>{% endif %}
+</form>
+
+{% if audit_logs %}
+  <div class="table-card">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <h2 class="mb-0">Recorded events</h2>
+      <span class="result-summary">{{ page_obj.paginator.count }} event{{ page_obj.paginator.count|pluralize }}</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">User</th><th scope="col">Description</th><th scope="col" class="text-end">Details</th></tr>
+        </thead>
+        <tbody>
+          {% for event in audit_logs %}
+            <tr>
+              <td class="text-nowrap">{{ event.created_at|date:"d-m-Y H:i:s" }}</td>
+              <td><span class="badge badge-info">{{ event.action }}</span></td>
+              <td><strong>{{ event.object_type }}</strong><br><span class="small text-muted">ID {{ event.object_id }}</span></td>
+              <td>{% if event.user %}{{ event.user.get_username }}{% else %}<span class="text-muted">System / deleted user</span>{% endif %}</td>
+              <td>{{ event.description|default:"No description"|truncatechars:120 }}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'audit:audit_detail' event.pk %}">View</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if is_paginated %}
+    <nav aria-label="Audit log pages">
+      <ul class="pagination">
+        <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">{% if page_obj.has_previous %}<a class="page-link" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% else %}<span class="page-link">Previous</span>{% endif %}</li>
+        <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">{% if page_obj.has_next %}<a class="page-link" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% else %}<span class="page-link">Next</span>{% endif %}</li>
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state"><span aria-hidden="true">AL</span><h2>No audit events found</h2><p>{% if search_query or action_filter or object_type_filter or user_filter or date_from or date_to %}Try clearing or changing the filters.{% else %}Important activity will appear here after workflows begin recording audit events.{% endif %}</p>{% if search_query or action_filter or object_type_filter or user_filter or date_from or date_to %}<a class="btn btn-outline-secondary" href="{% url 'audit:audit_list' %}">Clear filters</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

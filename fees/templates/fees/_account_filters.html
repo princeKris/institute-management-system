@@ -1,0 +1,48 @@
+<form method="get" class="filter-bar" role="search">
+  <div class="form-group">
+    <label for="fee-q">Search</label>
+    <input class="form-control" id="fee-q" name="q" value="{{ query }}" placeholder="Student, enrollment, phone or course">
+  </div>
+  <div class="form-group">
+    <label for="fee-status">Fee status</label>
+    <select class="form-select" id="fee-status" name="status">
+      <option value="">All statuses</option>
+      <option value="PAID"{% if fee_status == "PAID" %} selected{% endif %}>Paid</option>
+      <option value="PARTIALLY_PAID"{% if fee_status == "PARTIALLY_PAID" %} selected{% endif %}>Partially paid</option>
+      <option value="UNPAID"{% if fee_status == "UNPAID" %} selected{% endif %}>Unpaid</option>
+      <option value="OUTSTANDING"{% if fee_status == "OUTSTANDING" %} selected{% endif %}>Outstanding</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="fee-due">Due state</label>
+    <select class="form-select" id="fee-due" name="due">
+      <option value="">Any due state</option>
+      <option value="OVERDUE"{% if due_filter == "OVERDUE" %} selected{% endif %}>Overdue</option>
+      <option value="DUE_TODAY"{% if due_filter == "DUE_TODAY" %} selected{% endif %}>Due today</option>
+      <option value="DUE_SOON"{% if due_filter == "DUE_SOON" %} selected{% endif %}>Due in {{ due_soon_days }} days</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="fee-branch">Branch</label>
+    <select class="form-select" id="fee-branch" name="branch">
+      <option value="">All accessible branches</option>
+      {% for branch in branches %}<option value="{{ branch.pk }}"{% if branch_filter == branch.pk|stringformat:"s" %} selected{% endif %}>{{ branch.branch_name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="fee-course">Course</label>
+    <select class="form-select" id="fee-course" name="course">
+      <option value="">All courses</option>
+      {% for course in courses %}<option value="{{ course.pk }}"{% if course_filter == course.pk|stringformat:"s" %} selected{% endif %}>{{ course.course_code }} - {{ course.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="fee-category">Category</label>
+    <select class="form-select" id="fee-category" name="category">
+      <option value="">All categories</option>
+      {% for category in categories %}<option value="{{ category.pk }}"{% if category_filter == category.pk|stringformat:"s" %} selected{% endif %}>{{ category.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-primary" type="submit">Apply</button>
+  <a class="btn btn-outline-secondary" href="{{ request.path }}">Clear</a>
+</form>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.enrollment_code }}{% else %}Add enrollment{% endif %} | Institute ERP{% endblock %}
+{% block topbar_title %}Enrollment management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'enrollments:enrollment_list' %}">Enrollments</a> / {% if object %}<a href="{{ object.get_absolute_url }}">{{ object.enrollment_code }}</a> / Edit{% else %}Add{% endif %}</span>{% endblock %}
+{% block page_title %}{% if object %}Edit enrollment{% else %}Add enrollment{% endif %}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Enrollment is the parent context for schedules, attendance, progress, and fees.</p>{% endblock %}
+
+{% block content %}
+{% if not object %}<div class="alert alert-info">The selected student is loaded from the paginated directory search. <a href="{% url 'enrollments:enrollment_create' %}">Choose a different student</a>.</div>{% endif %}
+<form method="post" novalidate class="card form-card">
+  {% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-danger m-3">{{ form.non_field_errors }}</div>{% endif %}
+  <section class="form-section"><div class="form-section-title"><h2>Course participation</h2><p>Select a student, course, branch, dates, and primary trainer.</p></div><div class="form-grid">
+    {% include "enrollments/_field.html" with field=form.student %}{% include "enrollments/_field.html" with field=form.course %}{% include "enrollments/_field.html" with field=form.branch %}{% include "enrollments/_field.html" with field=form.primary_trainer %}{% include "enrollments/_field.html" with field=form.join_date %}{% include "enrollments/_field.html" with field=form.expected_completion_date %}{% include "enrollments/_field.html" with field=form.status %}{% include "enrollments/_field.html" with field=form.completion_date %}
+  </div></section>
+  <section class="form-section"><div class="form-section-title"><h2>Fee snapshot</h2><p>The calculated final fee is stored with this enrollment and remains independent of later course price changes.</p></div><div class="form-grid">{% include "enrollments/_field.html" with field=form.agreed_fee %}{% include "enrollments/_field.html" with field=form.discount_amount %}</div>{% if object %}<p class="mb-0"><strong>Current final fee:</strong> &#8377;{{ object.final_fee|floatformat:2 }}</p>{% endif %}</section>
+  <section class="form-section"><div class="form-section-title"><h2>Certificate tracking</h2><p>Track status and issued-certificate details only; this does not generate a certificate.</p></div><div class="form-grid">{% include "enrollments/_field.html" with field=form.certificate_status %}{% include "enrollments/_field.html" with field=form.certificate_number %}{% include "enrollments/_field.html" with field=form.certificate_issue_date %}{% include "enrollments/_field.html" with field=form.notes column_class="col-12" %}</div></section>
+  <div class="form-actions"><a class="btn btn-outline-secondary" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'enrollments:enrollment_list' %}{% endif %}">Cancel</a><button class="btn btn-primary" type="submit">{% if object %}Save changes{% else %}Create enrollment{% endif %}</button></div>
+</form>
+{% endblock %}

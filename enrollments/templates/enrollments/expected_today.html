@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Schedule forecast | Institute ERP{% endblock %}
+{% block topbar_title %}Flexible schedules{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'enrollments:enrollment_list' %}">Enrollments</a> / Schedule forecast</span>{% endblock %}
+{% block page_title %}Schedule forecast{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Planned sessions for a selected date after cancellations, reschedules, and extra sessions are applied.</p>{% endblock %}
+{% block page_actions %}
+  {% if is_today and perms.attendance.view_attendancerecord %}<a class="btn btn-primary" href="{% url 'attendance:attendance_today' %}">Open today's attendance</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'enrollments:enrollment_list' %}">Enrollments</a>
+{% endblock %}
+
+{% block content %}
+<div class="alert alert-info">
+  <strong>What this page means:</strong> it is a schedule forecast, not an attendance register. It includes only active student records with active course enrollments and an effective recurring, rescheduled, or extra session on the chosen date. Cancelled occurrences and ordinary walk-ins do not appear here.
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group"><label for="{{ filter_form.date.id_for_label }}">Date</label>{{ filter_form.date }}{% for error in filter_form.date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+  <div class="form-group"><label for="{{ filter_form.branch.id_for_label }}">Branch</label>{{ filter_form.branch }}{% for error in filter_form.branch.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+  <button class="btn btn-primary" type="submit">Show forecast</button>
+</form>
+
+<section class="stat-grid" aria-label="Schedule forecast totals">
+  <article class="stat-card stat-indigo"><div class="stat-icon">SE</div><div><span>Sessions</span><strong>{{ session_count }}</strong><small>Separate planned time slots</small></div></article>
+  <article class="stat-card stat-cyan"><div class="stat-icon">EN</div><div><span>Enrollments</span><strong>{{ enrollment_count }}</strong><small>Course enrollments represented</small></div></article>
+  <article class="stat-card stat-amber"><div class="stat-icon">ST</div><div><span>Students</span><strong>{{ student_count }}</strong><small>Unique learners represented</small></div></article>
+</section>
+
+<div class="table-card">
+  <div class="card-header d-flex align-items-center justify-content-between"><div><span class="eyebrow">Selected date</span><h2 class="mb-0">{{ selected_date|date:"l, d-m-Y" }}</h2></div><span class="result-summary">{{ session_count }} session{{ session_count|pluralize }}</span></div>
+  {% if sessions %}
+    <div class="table-responsive"><table class="table"><thead><tr><th>Time slot</th><th>Student</th><th>Course</th><th>Branch</th><th>Why expected</th><th class="text-end">Enrollment</th></tr></thead><tbody>
+      {% for session in sessions %}<tr><td><strong>{{ session.start_time|time:"H:i" }}-{{ session.end_time|time:"H:i" }}</strong></td><td>{{ session.student.full_name }}<br><span class="small text-muted">{{ session.student.student_code }}</span></td><td>{{ session.course.course_code }} - {{ session.course.name }}</td><td>{{ session.branch.branch_name }}</td><td>{% if session.source == "SCHEDULED" %}<span class="badge badge-success">Regular schedule</span>{% elif session.source == "RESCHEDULED" %}<span class="badge badge-warning">Moved to this date</span>{% else %}<span class="badge badge-info">Extra session</span>{% endif %}{% if session.original_date %}<br><span class="small text-muted">Originally {{ session.original_date|date:"d-m-Y" }}</span>{% endif %}</td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ session.enrollment.get_absolute_url }}">{{ session.enrollment.enrollment_code }}</a></td></tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}
+    <div class="empty-inline">No planned session matches this date and branch. A student may still attend as a walk-in from Today's Attendance.</div>
+  {% endif %}
+</div>
+{% include "includes/pagination.html" with page_obj=session_page pagination_query=pagination_query pagination_label="Schedule forecast pages" %}
+{% endblock %}

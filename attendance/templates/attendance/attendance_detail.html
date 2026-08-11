@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static attendance_tags tz %}
+
+{% block title %}Attendance {{ attendance_record.date|date:"d-m-Y" }} | Institute ERP{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'attendance/attendance.css' %}">{% endblock %}
+{% block topbar_title %}Attendance operations{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'attendance:attendance_today' %}">Attendance</a> / <a href="{% url 'attendance:attendance_history' %}">History</a> / {{ attendance_record.date|date:"d-m-Y" }}</span>{% endblock %}
+{% block page_title %}Attendance record{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ attendance_record.enrollment.student.full_name }} &middot; {{ attendance_record.enrollment.enrollment_code }}</p>{% endblock %}
+{% block page_actions %}
+  {% if perms.attendance.change_attendancerecord %}<a class="btn btn-outline-primary" href="{% url 'attendance:attendance_correct' attendance_record.pk %}">Correct record</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'attendance:attendance_history' %}">Back to history</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel profile-header">
+  <span class="profile-photo" aria-hidden="true">{{ attendance_record.enrollment.student.first_name|first|upper }}{{ attendance_record.enrollment.student.last_name|first|upper }}</span>
+  <div class="flex-grow-1">
+    <div class="attendance-status-line"><h2 class="mb-0">{{ attendance_record.enrollment.student.full_name }}</h2>{% if attendance_record.status == "PRESENT" %}<span class="badge badge-success">Present</span>{% elif attendance_record.status == "LATE" %}<span class="badge badge-warning">Late</span>{% else %}<span class="badge badge-secondary">{{ attendance_record.get_status_display }}</span>{% endif %}{% if attendance_record.open_segment %}<span class="badge badge-info">Currently in</span>{% endif %}</div>
+    <p class="muted mb-1">{{ attendance_record.date|date:"l, d-m-Y" }} &middot; {{ attendance_record.enrollment.course.name }}</p>
+    <div class="profile-meta"><span>{{ attendance_record.enrollment.enrollment_code }}</span><span>{{ attendance_record.enrollment.branch.branch_name }}</span><span>{{ attendance_record.get_source_display }}</span></div>
+  </div>
+  {% if attendance_record.open_segment and perms.attendance.change_attendancesegment %}<form method="post" action="{% url 'attendance:attendance_check_out' attendance_record.open_segment.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-success" type="submit">Check out now</button></form>{% endif %}
+</section>
+
+<div class="detail-grid">
+  <section class="panel detail-card"><h2>Schedule and totals</h2><dl class="detail-list">
+    <div><dt>Scheduled snapshot</dt><dd>{% if attendance_record.scheduled_start_snapshot %}{{ attendance_record.scheduled_start_snapshot|time:"H:i" }}–{{ attendance_record.scheduled_end_snapshot|time:"H:i" }}{% else %}Not scheduled{% endif %}</dd></div>
+    <div><dt>Attendance source</dt><dd>{{ attendance_record.get_source_display }}</dd></div>
+    <div><dt>Completed duration</dt><dd>{{ attendance_record.completed_duration|duration_hm }}</dd></div>
+    <div><dt>Recorded by</dt><dd>{% if attendance_record.created_by %}{{ attendance_record.created_by.get_username }}{% else %}System{% endif %}</dd></div>
+  </dl></section>
+  <section class="panel detail-card"><h2>Record notes</h2><p class="attendance-note mb-0">{{ attendance_record.notes|default:"No record notes." }}</p></section>
+</div>
+
+<section class="attendance-section" aria-labelledby="segments-heading">
+  <div class="panel-header"><div><span class="eyebrow">Time tracking</span><h2 id="segments-heading">Attendance segments</h2></div><span class="result-summary">{{ attendance_record.segments.all|length }} segment{{ attendance_record.segments.all|length|pluralize }}</span></div>
+  {% if attendance_record.segments.all %}<div class="table-card"><div class="table-responsive"><table class="table"><thead><tr><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Actual trainer</th><th>Notes</th><th class="text-end">Action</th></tr></thead><tbody>{% for segment in attendance_record.segments.all %}<tr><td>{{ segment.check_in|localtime|date:"d-m-Y H:i" }}</td><td>{% if segment.check_out %}{{ segment.check_out|localtime|date:"d-m-Y H:i" }}{% else %}<span class="badge badge-info">Open</span>{% endif %}</td><td>{{ segment.duration|duration_hm }}</td><td>{% if segment.trainer %}{{ segment.trainer.full_name }}{% else %}<span class="text-muted">Not selected</span>{% endif %}</td><td class="attendance-note">{{ segment.notes|default:"—" }}</td><td><div class="table-actions">{% if perms.attendance.change_attendancesegment %}<a class="btn btn-sm btn-outline-primary" href="{% url 'attendance:attendance_segment_correct' segment.pk %}">Correct</a>{% if not segment.check_out %}<form method="post" action="{% url 'attendance:attendance_check_out' segment.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-success" type="submit">Check out</button></form>{% endif %}{% endif %}</div></td></tr>{% endfor %}</tbody></table></div></div>{% else %}<div class="empty-state"><span aria-hidden="true">0</span><h2>No time segments</h2><p>This record contains a status only and has no check-in time.</p></div>{% endif %}
+</section>
+
+<section class="attendance-section panel" aria-labelledby="topics-heading">
+  <div class="panel-header"><div><span class="eyebrow">Training</span><h2 id="topics-heading">Topics covered</h2></div>{% if attendance_record.topics_covered.all and perms.progress.view_enrollmenttopicprogress %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'progress:progress_detail' attendance_record.enrollment.pk %}">Review course progress</a>{% endif %}</div>
+  {% if attendance_record.topics_covered.all %}<div class="table-responsive"><table class="table"><thead><tr><th>Module</th><th>Topic</th><th>Coverage</th><th>Notes</th></tr></thead><tbody>{% for coverage in attendance_record.topics_covered.all %}<tr><td>{{ coverage.topic.module.title }}</td><td>{{ coverage.topic.title }}</td><td><span class="badge badge-info">{{ coverage.get_coverage_status_display }}</span></td><td>{{ coverage.notes|default:"—" }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No topics have been recorded for this session.</p>{% endif %}
+  {% if attendance_record.topics_covered.all %}<p class="small text-muted">Session coverage is evidence for the trainer; it does not automatically mark syllabus progress complete.</p>{% endif %}
+  {% if perms.attendance.add_attendancetopic and perms.attendance.change_attendancetopic %}<form method="post" action="{% url 'attendance:attendance_topic_add' attendance_record.pk %}" class="attendance-topic-form mt-3">{% csrf_token %}<div class="form-group"><label for="{{ topic_form.topic.id_for_label }}">Topic</label>{{ topic_form.topic }}</div><div class="form-group"><label for="{{ topic_form.coverage_status.id_for_label }}">Coverage</label>{{ topic_form.coverage_status }}</div><div class="form-group topic-notes"><label for="{{ topic_form.notes.id_for_label }}">Notes</label>{{ topic_form.notes }}</div><button class="btn btn-primary" type="submit">Record topic</button></form>{% endif %}
+</section>
+
+<p class="small text-muted mt-4">Created {{ attendance_record.created_at|localtime|date:"d-m-Y H:i" }} &middot; Last updated {{ attendance_record.updated_at|localtime|date:"d-m-Y H:i" }}. Corrections are retained in the audit log.</p>
+{% endblock %}

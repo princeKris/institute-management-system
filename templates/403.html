@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Access denied · Institute ERP{% endblock %}
+{% block page_title %}Access denied{% endblock %}
+{% block content %}{% include "includes/error_card.html" with error_code="403" error_title="You do not have permission to view this page." error_message="Ask an administrator if your role needs additional access." %}{% endblock %}
+{% block auth_content %}<div class="auth-error">{% include "includes/error_card.html" with error_code="403" error_title="Access denied" error_message="Sign in with an account that has permission to open this page." %}</div>{% endblock %}

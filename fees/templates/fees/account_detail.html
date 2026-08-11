@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ account.enrollment.enrollment_code }} fees | Institute ERP{% endblock %}
+{% block topbar_title %}Fee management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'fees:account_list' %}">Fees</a> / {{ account.enrollment.enrollment_code }}</span>{% endblock %}
+{% block page_title %}Fee account{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ account.enrollment.student.full_name }} &middot; {{ account.enrollment.course.name }}</p>{% endblock %}
+{% block page_actions %}
+  {% if perms.fees.add_payment and account.balance > 0 %}<a class="btn btn-primary" href="{% url 'fees:payment_create' account.pk %}">Collect payment</a>{% endif %}
+  {% if perms.fees.add_feeinstallment or perms.fees.change_feeinstallment %}<a class="btn btn-outline-primary" href="{% url 'fees:installment_plan' account.pk %}">Installment plan</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% if account.enrollment.status != "ACTIVE" %}<div class="alert alert-warning">This enrollment is {{ account.enrollment.get_status_display|lower }}. Its financial ledger and balance remain active until handled by an explicit financial policy.</div>{% endif %}
+  <section class="panel profile-header">
+    <div class="flex-grow-1"><h2>{{ account.enrollment.student.full_name }}</h2><p class="muted">{{ account.enrollment.student.student_code }} &middot; {{ account.enrollment.enrollment_code }} &middot; {{ account.enrollment.branch.branch_name }}</p></div>
+    {% if fee_status == "PAID" %}<span class="badge badge-success">Paid</span>{% elif fee_status == "PARTIALLY_PAID" %}<span class="badge badge-warning">Partially paid</span>{% else %}<span class="badge badge-secondary">Unpaid</span>{% endif %}
+  </section>
+  <div class="detail-grid">
+    <section class="panel detail-card"><h2>Pricing snapshot</h2><dl class="detail-list"><div><dt>Agreed fee</dt><dd>&#8377;{{ account.agreed_fee|floatformat:2 }}</dd></div><div><dt>Discount</dt><dd>&#8377;{{ account.discount_amount|floatformat:2 }}</dd></div><div><dt>Final fee</dt><dd><strong>&#8377;{{ account.final_fee|floatformat:2 }}</strong></dd></div></dl></section>
+    <section class="panel detail-card"><h2>Collection summary</h2><dl class="detail-list"><div><dt>Paid</dt><dd>&#8377;{{ account.paid_total|floatformat:2 }}</dd></div><div><dt>Balance</dt><dd><strong>&#8377;{{ account.balance|floatformat:2 }}</strong></dd></div><div><dt>Due state</dt><dd>{{ due_summary.state|title }}</dd></div></dl></section>
+  </div>
+
+  {% if perms.fees.view_feeinstallment %}
+    <section class="panel"><div class="panel-header"><div><p class="eyebrow">Payment schedule</p><h2>Installments</h2></div></div>
+      <div class="table-responsive"><table class="table"><thead><tr><th>#</th><th>Title</th><th>Due date</th><th class="text-end">Amount</th><th class="text-end">Allocated</th><th class="text-end">Outstanding</th><th>Status</th></tr></thead><tbody>
+        {% for state in due_summary.installments %}<tr><td>{{ state.installment.installment_number }}</td><td>{{ state.installment.title|default:"Installment" }}</td><td>{{ state.installment.due_date|date:"d-m-Y" }}</td><td class="text-end">&#8377;{{ state.installment.amount|floatformat:2 }}</td><td class="text-end">&#8377;{{ state.allocated_amount|floatformat:2 }}</td><td class="text-end">&#8377;{{ state.outstanding_amount|floatformat:2 }}</td><td>{{ state.collection_state|title }} / {{ state.due_state|title }}</td></tr>{% empty %}<tr><td colspan="7"><div class="empty-inline">No installment plan. The account is still included in paid and outstanding totals.</div></td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+  {% endif %}
+
+  {% if payments != None %}
+    <section class="panel"><div class="panel-header"><div><p class="eyebrow">Immutable ledger</p><h2>Payments</h2></div><a href="{% url 'fees:payment_list' %}?q={{ account.enrollment.enrollment_code }}">Payment history</a></div>
+      <div class="table-responsive"><table class="table"><thead><tr><th>Receipt</th><th>Date</th><th>Mode</th><th>Received by</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead><tbody>
+        {% for payment in payments %}<tr><td><a href="{% url 'fees:payment_receipt' payment.pk %}">{{ payment.receipt_number }}</a></td><td>{{ payment.payment_date|date:"d-m-Y" }}</td><td>{{ payment.get_payment_mode_display }}</td><td>{{ payment.received_by.get_username }}</td><td class="text-end">&#8377;{{ payment.amount|floatformat:2 }}</td><td>{% if payment.status == "ACTIVE" %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-danger">Void</span>{% endif %}</td><td>{% if payment.status == "ACTIVE" and perms.fees.void_payment %}<a class="btn btn-sm btn-outline-danger" href="{% url 'fees:payment_void' payment.pk %}">Void</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="7"><div class="empty-inline">No payments recorded.</div></td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+  {% endif %}
+{% endblock %}

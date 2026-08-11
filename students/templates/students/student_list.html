@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Students | Institute ERP{% endblock %}
+{% block topbar_title %}Student management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs">Student records / Students</span>{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Search master records here; ongoing and completed courses are tracked separately on each student's enrollments.</p>{% endblock %}
+{% block page_actions %}
+  {% if perms.students.view_studentcategory %}<a class="btn btn-outline-secondary" href="{% url 'students:category_list' %}">Categories</a>{% endif %}
+  {% if perms.students.add_student %}<a class="btn btn-primary" href="{% url 'students:student_create' %}">Add student</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<nav class="filter-tabs" aria-label="Student master-record status">
+  {% for tab in cohort_tabs %}<a class="filter-tab{% if cohort == tab.value %} active{% endif %}" href="?{{ tab.query }}"{% if cohort == tab.value %} aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}
+</nav>
+<form method="get" class="filter-bar" role="search">
+  <input type="hidden" name="cohort" value="{{ cohort }}">
+  <div class="form-group search-field">
+    <label for="student-search">Search students</label>
+    <input id="student-search" class="form-control" type="search" name="q" value="{{ query }}" placeholder="Name, code, reference, phone, or email">
+  </div>
+  <div class="form-group">
+    <label for="category-filter">Category</label>
+    <select id="category-filter" class="form-select" name="category">
+      <option value="">All categories</option>
+      {% for category in categories %}<option value="{{ category.pk }}"{% if selected_category == category.pk|stringformat:'s' %} selected{% endif %}>{{ category.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="branch-filter">Branch</label>
+    <select id="branch-filter" class="form-select" name="branch">
+      <option value="">All branches</option>
+      {% for branch in branches %}<option value="{{ branch.pk }}"{% if selected_branch == branch.pk|stringformat:'s' %} selected{% endif %}>{{ branch.branch_name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if perms.enrollments.view_enrollment %}
+  <div class="form-group">
+    <label for="course-filter">Course</label>
+    <select id="course-filter" class="form-select" name="course"><option value="">All courses</option>{% for course in courses %}<option value="{{ course.pk }}"{% if selected_course == course.pk|stringformat:'s' %} selected{% endif %}>{{ course.course_code }}</option>{% endfor %}</select>
+  </div>
+  <div class="form-group">
+    <label for="trainer-filter">Trainer</label>
+    <select id="trainer-filter" class="form-select" name="trainer"><option value="">All trainers</option>{% for trainer in trainers %}<option value="{{ trainer.pk }}"{% if selected_trainer == trainer.pk|stringformat:'s' %} selected{% endif %}>{{ trainer.full_name }}</option>{% endfor %}</select>
+  </div>
+  <div class="form-group">
+    <label for="schedule-day-filter">Schedule day</label>
+    <select id="schedule-day-filter" class="form-select" name="schedule_day"><option value="">Any day</option>{% for value, label in schedule_days %}<option value="{{ value }}"{% if selected_schedule_day == value|stringformat:'s' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </div>
+  {% endif %}
+  {% if perms.fees.view_feeaccount %}
+  <div class="form-group">
+    <label for="fee-status-filter">Fee status</label>
+    <select id="fee-status-filter" class="form-select" name="fee_status"><option value="">Any fee status</option>{% for value, label in fee_status_choices %}<option value="{{ value }}"{% if selected_fee_status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </div>
+  {% endif %}
+  <button class="btn btn-outline-primary" type="submit">Apply filters</button>
+  {% if query or selected_category or selected_branch or cohort != "active" or selected_course or selected_trainer or selected_schedule_day or selected_fee_status %}<a class="btn btn-outline-secondary" href="{% url 'students:student_list' %}">Clear</a>{% endif %}
+</form>
+
+{% if students %}
+  <div class="table-card">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <h2 class="mb-0">Student directory</h2>
+      <span class="result-summary">{{ page_obj.paginator.count }} record{{ page_obj.paginator.count|pluralize }}</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr><th scope="col">Student</th><th scope="col">Contact</th><th scope="col">Category</th><th scope="col">Branch</th><th scope="col">Joined</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+            <tr>
+              <td>
+                <div class="record-primary">
+                  <span class="record-avatar" aria-hidden="true">{% if student.photo %}<img src="{{ student.photo.url }}" alt="">{% else %}{{ student.first_name|first|upper }}{{ student.last_name|first|upper }}{% endif %}</span>
+                  <span>
+                    <a href="{% url 'students:student_detail' student.pk %}">{{ student.full_name }}</a>
+                    <small>{{ student.student_code }}{% if student.reference_number %} &middot; Ref {{ student.reference_number }}{% endif %}</small>
+                  </span>
+                </div>
+              </td>
+              <td>{{ student.phone }}{% if student.email %}<br><span class="small text-muted">{{ student.email }}</span>{% endif %}</td>
+              <td>{{ student.category.name }}</td>
+              <td>{{ student.branch.branch_name }}</td>
+              <td>{{ student.joining_date|date:"d-m-Y" }}</td>
+              <td>{% if student.status == "ACTIVE" %}<span class="badge badge-success">Active</span>{% elif student.status == "INACTIVE" %}<span class="badge badge-secondary">Inactive</span>{% elif student.status == "COMPLETED" %}<span class="badge badge-info">Completed</span>{% else %}<span class="badge badge-warning">Archived</span>{% endif %}</td>
+              <td><div class="table-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'students:student_detail' student.pk %}">View</a>{% if perms.students.change_student %}<a class="btn btn-sm btn-outline-primary" href="{% url 'students:student_update' student.pk %}">Edit</a>{% endif %}</div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if is_paginated %}
+    <nav aria-label="Student list pages">
+      <ul class="pagination">
+        <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">{% if page_obj.has_previous %}<a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% else %}<span class="page-link">Previous</span>{% endif %}</li>
+        <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">{% if page_obj.has_next %}<a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% else %}<span class="page-link">Next</span>{% endif %}</li>
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state">
+    <span aria-hidden="true">ST</span>
+    <h2>No students found</h2>
+    <p>{% if query or selected_category or selected_branch or cohort != "active" or selected_course or selected_trainer or selected_schedule_day or selected_fee_status %}Try another record-status tab or clear the filters.{% else %}Create the first student master record for the institute.{% endif %}</p>
+    {% if query or selected_category or selected_branch or cohort != "active" or selected_course or selected_trainer or selected_schedule_day or selected_fee_status %}<a class="btn btn-outline-secondary" href="{% url 'students:student_list' %}">Clear filters</a>{% elif perms.students.add_student %}<a class="btn btn-primary" href="{% url 'students:student_create' %}">Add student</a>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}Add category{% endif %} | Institute ERP{% endblock %}
+{% block topbar_title %}Student management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'students:student_list' %}">Students</a> / <a href="{% url 'students:category_list' %}">Categories</a> / {% if object %}Edit{% else %}Add{% endif %}</span>{% endblock %}
+{% block page_title %}{% if object %}Edit category{% else %}Add category{% endif %}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Category changes immediately become available in student forms.</p>{% endblock %}
+
+{% block content %}
+<div style="width:min(100%,42rem);margin:0 auto;">
+  <form method="post" novalidate class="card form-card">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger m-3">{{ form.non_field_errors }}</div>{% endif %}
+    <section class="form-section">
+      <div class="form-section-title"><h2>Category details</h2><p>Names must be unique. Deactivate categories that should no longer be used.</p></div>
+      <div class="form-group{% if form.name.field.required %} required{% endif %}"><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}{% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+      <div class="form-group"><label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>{{ form.description }}{% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+      <div class="form-check">{{ form.is_active }}<label for="{{ form.is_active.id_for_label }}">Active</label>{% for error in form.is_active.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+    </section>
+    <div class="form-actions"><a class="btn btn-outline-secondary" href="{% url 'students:category_list' %}">Cancel</a><button class="btn btn-primary" type="submit">Save category</button></div>
+  </form>
+</div>
+{% endblock %}

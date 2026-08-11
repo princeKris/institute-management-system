@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.course_code }} · {{ course.name }}{% endblock %}
+{% block topbar_title %}Academics{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'academics:course_list' %}">Courses</a> / {{ course.course_code }}</div>{% endblock %}
+{% block page_title %}{{ course.name }}{% endblock %}
+{% block page_subtitle %}
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <span class="badge badge-info">{{ course.course_code }}</span>
+    {% if course.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-secondary">Inactive</span>{% endif %}
+  </div>
+{% endblock %}
+{% block page_actions %}
+  {% if perms.academics.change_course %}
+    <a class="btn btn-outline-primary" href="{% url 'academics:course_update' course.pk %}">Edit course</a>
+    <form method="post" action="{% url 'academics:course_toggle_status' course.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="is_active" value="{% if course.is_active %}0{% else %}1{% endif %}">
+      <button class="btn {% if course.is_active %}btn-outline-secondary{% else %}btn-outline-success{% endif %}" type="submit">
+        {% if course.is_active %}Deactivate{% else %}Activate{% endif %}
+      </button>
+    </form>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if course.description %}<div class="card mb-4"><div class="card-body text-muted">{{ course.description|linebreaksbr }}</div></div>{% endif %}
+
+<div class="row g-3 mb-5">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <div class="small text-muted">Approximate duration</div>
+      <div class="fw-semibold">{{ course.approximate_duration_text|default:"Not specified" }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <div class="small text-muted">Planned training hours</div>
+      <div class="fw-semibold">{{ course.planned_training_hours|default_if_none:"Not specified" }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <div class="small text-muted">Default fee</div>
+      <div class="fw-semibold">₹{{ course.default_fee|floatformat:2 }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h2 class="h4 mb-1">Syllabus structure</h2>
+    <p class="text-muted mb-0">Modules and topics are displayed in sequence order.</p>
+  </div>
+  {% if perms.academics.add_coursemodule %}
+    <a class="btn btn-primary" href="{% url 'academics:module_create' course.pk %}">Add module</a>
+  {% endif %}
+</div>
+
+{% for module in course.modules.all %}
+  <section id="module-{{ module.pk }}" class="card shadow-sm mb-3">
+    <div class="card-header bg-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h3 class="h5 mb-0">{{ module.sequence }}. {{ module.title }}</h3>
+        {% if module.is_active %}
+        <span class="badge badge-success mt-1">Active</span>
+        {% else %}
+        <span class="badge badge-secondary mt-1">Inactive</span>
+        {% endif %}
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        {% if perms.academics.add_coursetopic %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'academics:topic_create' course.pk module.pk %}">Add topic</a>
+        {% endif %}
+        {% if perms.academics.change_coursemodule %}
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'academics:module_update' course.pk module.pk %}">Edit module</a>
+          <form method="post" action="{% url 'academics:module_toggle_status' course.pk module.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="is_active" value="{% if module.is_active %}0{% else %}1{% endif %}">
+            <button class="btn btn-sm {% if module.is_active %}btn-outline-secondary{% else %}btn-outline-success{% endif %}" type="submit">
+              {% if module.is_active %}Deactivate{% else %}Activate{% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-body">
+      {% if module.description %}<p class="text-muted">{{ module.description|linebreaksbr }}</p>{% endif %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 5rem;">Order</th>
+              <th scope="col">Topic</th>
+              <th scope="col" class="text-end">Estimated hours</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for topic in module.topics.all %}
+              <tr id="topic-{{ topic.pk }}">
+                <td>{{ topic.sequence }}</td>
+                <td>
+                  <div class="fw-semibold">{{ topic.title }}</div>
+                  {% if topic.description %}<div class="small text-muted">{{ topic.description|linebreaksbr }}</div>{% endif %}
+                </td>
+                <td class="text-end">{{ topic.estimated_hours|default_if_none:"—" }}</td>
+                <td>
+                  {% if topic.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-secondary">Inactive</span>{% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                  {% if perms.academics.change_coursetopic %}
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'academics:topic_update' course.pk module.pk topic.pk %}">Edit</a>
+                    <form class="d-inline" method="post" action="{% url 'academics:topic_toggle_status' course.pk module.pk topic.pk %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="is_active" value="{% if topic.is_active %}0{% else %}1{% endif %}">
+                      <button class="btn btn-sm {% if topic.is_active %}btn-outline-secondary{% else %}btn-outline-success{% endif %}" type="submit">
+                        {% if topic.is_active %}Deactivate{% else %}Activate{% endif %}
+                      </button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No topics have been added to this module.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+{% empty %}
+  <div class="card shadow-sm"><div class="card-body text-center text-muted py-5">No modules have been added to this course.</div></div>
+{% endfor %}
+{% endblock %}

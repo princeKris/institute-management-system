@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Choose student | Institute ERP{% endblock %}
+{% block topbar_title %}Enrollment management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'enrollments:enrollment_list' %}">Enrollments</a> / Choose student</span>{% endblock %}
+{% block page_title %}Choose a student{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Search the active student directory first. Only one page of results is loaded, even when the institute has thousands of records.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'enrollments:enrollment_list' %}">Cancel</a>{% endblock %}
+
+{% block content %}
+<form method="get" class="filter-bar" role="search">
+  <div class="form-group search-field"><label for="student-enrollment-search">Search active students</label><input id="student-enrollment-search" class="form-control" type="search" name="q" value="{{ query }}" placeholder="Name, student code, reference, phone, or email" autofocus></div>
+  <div class="form-group"><label for="student-enrollment-branch">Branch</label><select id="student-enrollment-branch" class="form-select" name="branch"><option value="">All accessible branches</option>{% for branch in branches %}<option value="{{ branch.pk }}"{% if selected_branch == branch.pk|stringformat:'s' %} selected{% endif %}>{{ branch.branch_name }}</option>{% endfor %}</select></div>
+  <button class="btn btn-outline-primary" type="submit">Search</button>
+  {% if query or selected_branch %}<a class="btn btn-outline-secondary" href="{% url 'enrollments:enrollment_create' %}">Clear</a>{% endif %}
+</form>
+
+{% if students %}
+  <div class="table-card"><div class="card-header d-flex align-items-center justify-content-between"><h2 class="mb-0">Active students</h2><span class="result-summary">{{ student_page.paginator.count }} result{{ student_page.paginator.count|pluralize }}</span></div><div class="table-responsive"><table class="table"><thead><tr><th>Student</th><th>Contact</th><th>Category</th><th>Branch</th><th class="text-end">Action</th></tr></thead><tbody>
+    {% for student in students %}<tr><td><a href="{{ student.get_absolute_url }}">{{ student.full_name }}</a><br><span class="small text-muted">{{ student.student_code }}{% if student.reference_number %} &middot; {{ student.reference_number }}{% endif %}</span></td><td>{{ student.phone }}{% if student.email %}<br><span class="small text-muted">{{ student.email }}</span>{% endif %}</td><td>{{ student.category.name }}</td><td>{{ student.branch.branch_name }}</td><td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'enrollments:enrollment_create' %}?student={{ student.pk }}">Select</a></td></tr>{% endfor %}
+  </tbody></table></div></div>
+  {% include "includes/pagination.html" with page_obj=student_page pagination_query=pagination_query pagination_label="Student search pages" %}
+{% else %}
+  <div class="empty-state"><span aria-hidden="true">ST</span><h2>No active student found</h2><p>Change the search, or create the student master record first.</p>{% if perms.students.add_student %}<a class="btn btn-primary" href="{% url 'students:student_create' %}">Add student</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

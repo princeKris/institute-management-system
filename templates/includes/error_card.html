@@ -1,0 +1,6 @@
+<div class="empty-state">
+  <span>{{ error_code }}</span>
+  <h2>{{ error_title }}</h2>
+  <p>{{ error_message }}</p>
+  {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'core:dashboard' %}">Back to dashboard</a>{% else %}<a class="btn btn-primary" href="{% url 'login' %}">Go to sign in</a>{% endif %}
+</div>

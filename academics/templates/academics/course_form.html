@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.course_code }}{% else %}Add course{% endif %}{% endblock %}
+{% block topbar_title %}Academics{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'academics:course_list' %}">Courses</a> / {% if object %}Edit {{ object.course_code }}{% else %}Add course{% endif %}</div>{% endblock %}
+{% block page_title %}{% if object %}Edit course{% else %}Add course{% endif %}{% endblock %}
+
+{% block content %}
+<div style="width:min(100%,52rem);margin:0 auto;">
+    <div class="card shadow-sm">
+      <div class="card-header bg-body"><h1 class="h4 mb-0">{% if object %}Edit course{% else %}Add course{% endif %}</h1></div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "academics/_form_fields.html" %}
+          <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'academics:course_list' %}{% endif %}">Cancel</a>
+            <button class="btn btn-primary" type="submit">{% if object %}Save changes{% else %}Create course{% endif %}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+</div>
+{% endblock %}

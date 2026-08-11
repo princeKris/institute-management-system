@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Enrollments | Institute ERP{% endblock %}
+{% block topbar_title %}Enrollment management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs">Academics / Enrollments</span>{% endblock %}
+{% block page_title %}Enrollments{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Course participation is separated by enrollment lifecycle, so one student can have both completed and ongoing courses.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'enrollments:expected_today' %}">Schedule forecast</a>
+  {% if perms.enrollments.view_scheduletemplate %}<a class="btn btn-outline-secondary" href="{% url 'enrollments:template_list' %}">Schedule templates</a>{% endif %}
+  {% if perms.enrollments.add_enrollment %}<a class="btn btn-primary" href="{% url 'enrollments:enrollment_create' %}">Add enrollment</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<nav class="filter-tabs" aria-label="Enrollment lifecycle">
+  {% for tab in state_tabs %}<a class="filter-tab{% if state_group == tab.value %} active{% endif %}" href="?{{ tab.query }}"{% if state_group == tab.value %} aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}
+</nav>
+<form method="get" class="filter-bar" role="search">
+  <input type="hidden" name="state" value="{{ state_group }}">
+  <div class="form-group search-field"><label for="enrollment-search">Search</label><input class="form-control" id="enrollment-search" name="q" type="search" value="{{ query }}" placeholder="Enrollment, student, phone, or course"></div>
+  <div class="form-group"><label for="branch-filter">Branch</label><select class="form-select" id="branch-filter" name="branch"><option value="">All branches</option>{% for branch in branches %}<option value="{{ branch.pk }}"{% if branch_filter == branch.pk|stringformat:'s' %} selected{% endif %}>{{ branch.branch_name }}</option>{% endfor %}</select></div>
+  <div class="form-group"><label for="course-filter">Course</label><select class="form-select" id="course-filter" name="course"><option value="">All courses</option>{% for course in courses %}<option value="{{ course.pk }}"{% if course_filter == course.pk|stringformat:'s' %} selected{% endif %}>{{ course.course_code }}</option>{% endfor %}</select></div>
+  <div class="form-group"><label for="trainer-filter">Trainer</label><select class="form-select" id="trainer-filter" name="trainer"><option value="">All trainers</option>{% for trainer in trainers %}<option value="{{ trainer.pk }}"{% if trainer_filter == trainer.pk|stringformat:'s' %} selected{% endif %}>{{ trainer.full_name }}</option>{% endfor %}</select></div>
+  <button class="btn btn-outline-primary" type="submit">Apply filters</button>
+  {% if query or state_group != "ongoing" or branch_filter or course_filter or trainer_filter %}<a class="btn btn-outline-secondary" href="{% url 'enrollments:enrollment_list' %}">Clear</a>{% endif %}
+</form>
+
+{% if enrollments %}
+  <div class="table-card">
+    <div class="card-header d-flex align-items-center justify-content-between"><h2 class="mb-0">Enrollment register</h2><span class="result-summary">{{ page_obj.paginator.count }} record{{ page_obj.paginator.count|pluralize }}</span></div>
+    <div class="table-responsive"><table class="table"><thead><tr><th>Enrollment</th><th>Student</th><th>Course</th><th>Trainer</th><th>Joined</th><th>Final fee</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+      {% for enrollment in enrollments %}<tr>
+        <td><a href="{{ enrollment.get_absolute_url }}">{{ enrollment.enrollment_code }}</a><br><span class="small text-muted">{{ enrollment.branch.branch_name }}</span></td>
+        <td><a href="{% url 'students:student_detail' enrollment.student.pk %}">{{ enrollment.student.full_name }}</a><br><span class="small text-muted">{{ enrollment.student.student_code }}</span></td>
+        <td>{{ enrollment.course.course_code }}<br><span class="small text-muted">{{ enrollment.course.name }}</span></td>
+        <td>{% if enrollment.primary_trainer %}{{ enrollment.primary_trainer.full_name }}{% else %}<span class="text-muted">Unassigned</span>{% endif %}</td>
+        <td>{{ enrollment.join_date|date:"d-m-Y" }}</td><td>&#8377;{{ enrollment.final_fee|floatformat:2 }}</td>
+        <td>{% if enrollment.status == "ACTIVE" %}<span class="badge badge-success">Active</span>{% elif enrollment.status == "COMPLETED" %}<span class="badge badge-info">Completed</span>{% elif enrollment.status == "ON_HOLD" %}<span class="badge badge-warning">On hold</span>{% else %}<span class="badge badge-secondary">{{ enrollment.get_status_display }}</span>{% endif %}</td>
+        <td><div class="table-actions"><a class="btn btn-sm btn-outline-secondary" href="{{ enrollment.get_absolute_url }}">View</a>{% if perms.enrollments.change_enrollment %}<a class="btn btn-sm btn-outline-primary" href="{% url 'enrollments:enrollment_update' enrollment.pk %}">Edit</a>{% endif %}</div></td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  {% if is_paginated %}<nav aria-label="Enrollment pages"><ul class="pagination"><li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">{% if page_obj.has_previous %}<a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% else %}<span class="page-link">Previous</span>{% endif %}</li><li class="page-item disabled"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li><li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">{% if page_obj.has_next %}<a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% else %}<span class="page-link">Next</span>{% endif %}</li></ul></nav>{% endif %}
+{% else %}
+  <div class="empty-state"><span aria-hidden="true">EN</span><h2>No enrollments found</h2><p>{% if query or state_group != "ongoing" or branch_filter or course_filter or trainer_filter %}Try another lifecycle tab or clear the filters.{% else %}Enroll a student in a course to begin.{% endif %}</p>{% if perms.enrollments.add_enrollment %}<a class="btn btn-primary" href="{% url 'enrollments:enrollment_create' %}">Add enrollment</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

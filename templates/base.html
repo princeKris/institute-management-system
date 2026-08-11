@@ -1,0 +1,166 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Computer Education Institute Management System">
+  <title>{% block title %}Institute ERP{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% if user.is_authenticated %}app-body{% else %}auth-body{% endif %}">
+  {% if user.is_authenticated %}
+    <div class="app-shell">
+      <aside class="sidebar" id="app-sidebar" aria-label="Main navigation">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">I</span>
+          <span><strong>Institute</strong><small>Management System</small></span>
+        </div>
+        <nav class="side-nav">
+          <p class="nav-label">Overview</p>
+          <a href="{% url 'core:dashboard' %}" class="nav-link {% if request.resolver_match.namespace == 'core' %}active{% endif %}" {% if request.resolver_match.namespace == 'core' %}aria-current="page"{% endif %}>
+            <span class="nav-icon" aria-hidden="true">⌂</span><span>Dashboard</span>
+          </a>
+
+          {% if perms.students.view_student or perms.students.add_student or perms.students.view_studentcategory %}
+            <p class="nav-label">Student records</p>
+            {% if perms.students.view_student %}
+              <a href="{% url 'students:student_list' %}" class="nav-link {% if request.resolver_match.namespace == 'students' and 'student' in request.resolver_match.url_name %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">S</span><span>Students</span>
+              </a>
+            {% endif %}
+            {% if perms.students.add_student %}
+              <a href="{% url 'students:student_create' %}" class="nav-link nav-sub"><span>Add student</span></a>
+            {% endif %}
+            {% if perms.students.view_studentcategory %}
+              <a href="{% url 'students:category_list' %}" class="nav-link nav-sub"><span>Categories</span></a>
+            {% endif %}
+          {% endif %}
+
+          {% if perms.academics.view_course or perms.academics.add_course or perms.enrollments.view_enrollment or perms.enrollments.add_enrollment or perms.enrollments.view_scheduletemplate %}
+            <p class="nav-label">Academics</p>
+            {% if perms.academics.view_course %}
+              <a href="{% url 'academics:course_list' %}" class="nav-link {% if request.resolver_match.namespace == 'academics' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">C</span><span>Courses</span>
+              </a>
+            {% endif %}
+            {% if perms.academics.add_course %}
+              <a href="{% url 'academics:course_create' %}" class="nav-link nav-sub"><span>Add course</span></a>
+            {% endif %}
+            {% if perms.enrollments.view_enrollment %}
+              <a href="{% url 'enrollments:enrollment_list' %}" class="nav-link {% if request.resolver_match.namespace == 'enrollments' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">E</span><span>Enrollments</span>
+              </a>
+              <a href="{% url 'enrollments:expected_today' %}" class="nav-link nav-sub"><span>Schedule forecast</span></a>
+            {% endif %}
+            {% if perms.enrollments.add_enrollment %}
+              <a href="{% url 'enrollments:enrollment_create' %}" class="nav-link nav-sub"><span>Add enrollment</span></a>
+            {% endif %}
+            {% if perms.enrollments.view_scheduletemplate %}
+              <a href="{% url 'enrollments:template_list' %}" class="nav-link nav-sub"><span>Schedule templates</span></a>
+            {% endif %}
+          {% endif %}
+
+          {% if perms.staff.view_staff or perms.staff.add_staff %}
+            <p class="nav-label">People</p>
+            {% if perms.staff.view_staff %}
+              <a href="{% url 'staff:staff_list' %}" class="nav-link {% if request.resolver_match.namespace == 'staff' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">T</span><span>Staff</span>
+              </a>
+            {% endif %}
+            {% if perms.staff.add_staff %}
+              <a href="{% url 'staff:staff_create' %}" class="nav-link nav-sub"><span>Add staff member</span></a>
+            {% endif %}
+          {% endif %}
+
+          {% if perms.attendance.view_attendancerecord %}
+            <p class="nav-label">Attendance</p>
+            <a href="{% url 'attendance:attendance_today' %}" class="nav-link {% if request.resolver_match.namespace == 'attendance' and request.resolver_match.url_name == 'attendance_today' %}active{% endif %}"><span class="nav-icon" aria-hidden="true">IN</span><span>Today's attendance</span></a>
+            <a href="{% url 'attendance:attendance_history' %}" class="nav-link nav-sub"><span>Attendance history</span></a>
+          {% endif %}
+
+          {% if perms.progress.view_enrollmenttopicprogress %}
+            <p class="nav-label">Progress</p>
+            <a href="{% url 'progress:progress_list' %}" class="nav-link {% if request.resolver_match.namespace == 'progress' %}active{% endif %}"><span class="nav-icon" aria-hidden="true">%</span><span>Course progress</span></a>
+          {% endif %}
+
+          {% if perms.fees.view_feeaccount or perms.fees.add_payment or perms.fees.view_payment or perms.fees.view_fee_reports %}
+            <p class="nav-label">Fees</p>
+            {% if perms.fees.view_feeaccount %}<a href="{% url 'fees:account_list' %}" class="nav-link {% if request.resolver_match.namespace == 'fees' %}active{% endif %}"><span class="nav-icon" aria-hidden="true">&#8377;</span><span>Fee accounts</span></a><a href="{% url 'fees:outstanding' %}" class="nav-link nav-sub"><span>Outstanding fees</span></a>{% endif %}
+            {% if perms.fees.add_payment and perms.fees.view_feeaccount %}<a href="{% url 'fees:collect' %}" class="nav-link nav-sub"><span>Collect payment</span></a>{% endif %}
+            {% if perms.fees.view_payment %}<a href="{% url 'fees:payment_list' %}" class="nav-link nav-sub"><span>Payment history</span></a>{% endif %}
+            {% if perms.fees.view_fee_reports and perms.fees.view_payment %}<a href="{% url 'fees:collection_report' %}" class="nav-link nav-sub"><span>Collection report</span></a>{% endif %}
+          {% endif %}
+
+          {% if perms.reports.view_student_reports or perms.reports.view_attendance_reports or perms.reports.view_progress_reports or perms.reports.view_fee_reports %}
+            <p class="nav-label">Reports</p>
+            <a href="{% url 'reports:index' %}" class="nav-link {% if request.resolver_match.namespace == 'reports' %}active{% endif %}"><span class="nav-icon" aria-hidden="true">R</span><span>Report center</span></a>
+            {% if perms.reports.view_student_reports %}<a href="{% url 'reports:students' %}" class="nav-link nav-sub"><span>Student reports</span></a>{% endif %}
+            {% if perms.reports.view_attendance_reports %}<a href="{% url 'reports:attendance' %}" class="nav-link nav-sub"><span>Attendance reports</span></a>{% endif %}
+            {% if perms.reports.view_progress_reports %}<a href="{% url 'reports:progress' %}" class="nav-link nav-sub"><span>Progress reports</span></a>{% endif %}
+            {% if perms.reports.view_fee_reports %}<a href="{% url 'reports:fees' %}" class="nav-link nav-sub"><span>Fee reports</span></a>{% endif %}
+          {% endif %}
+
+          {% if user.is_staff or perms.audit.view_auditlog %}
+            <p class="nav-label">Administration</p>
+            {% if perms.audit.view_auditlog %}<a href="{% url 'audit:audit_list' %}" class="nav-link {% if request.resolver_match.namespace == 'audit' %}active{% endif %}"><span class="nav-icon" aria-hidden="true">A</span><span>Audit logs</span></a>{% endif %}
+            {% if user.is_staff and perms.auth.change_user %}<a href="{% url 'admin:auth_user_changelist' %}" class="nav-link"><span class="nav-icon" aria-hidden="true">U</span><span>User access</span></a>{% endif %}
+            {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="nav-link"><span class="nav-icon" aria-hidden="true">⚙</span><span>Django admin</span></a>{% endif %}
+          {% endif %}
+        </nav>
+        <div class="sidebar-footer">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Institute ERP</span>
+        </div>
+      </aside>
+
+      <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+      <div class="app-main">
+        <header class="topbar">
+          <button class="icon-button menu-button" id="menu-button" type="button" aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false">☰</button>
+          <div class="topbar-title">
+            <span class="eyebrow">Computer education</span>
+            <strong>{% block topbar_title %}Institute operations{% endblock %}</strong>
+          </div>
+          <div class="user-area">
+            <span class="user-avatar" aria-hidden="true">{{ user.get_username|slice:':1'|upper }}</span>
+            <span class="user-copy"><strong>{{ user.get_full_name|default:user.get_username }}</strong><small>{% if user.is_superuser %}System access{% elif user.staff_profile.branch %}{{ user.staff_profile.branch.branch_name }}{% else %}Signed in{% endif %}</small></span>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button class="btn btn-quiet btn-sm" type="submit">Sign out</button>
+            </form>
+          </div>
+        </header>
+
+        <main class="content">
+          {% if messages %}
+            <div class="messages" aria-live="polite">
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% block page_header %}
+            <div class="page-header">
+              <div>
+                {% block breadcrumbs %}{% endblock %}
+                <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                {% block page_subtitle %}{% endblock %}
+              </div>
+              <div class="page-actions">{% block page_actions %}{% endblock %}</div>
+            </div>
+          {% endblock %}
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    <main class="auth-shell">
+      {% block auth_content %}{% endblock %}
+    </main>
+  {% endif %}
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

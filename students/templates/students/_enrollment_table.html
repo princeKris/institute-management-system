@@ -1,0 +1,18 @@
+<div class="table-responsive">
+  <table class="table">
+    <thead><tr><th>Enrollment</th><th>Course / trainer</th><th>Schedule</th>{% if perms.progress.view_enrollmenttopicprogress %}<th>Training / syllabus</th>{% endif %}{% if perms.fees.view_feeaccount %}<th>Fees</th>{% endif %}<th>Status</th><th class="text-end">Action</th></tr></thead>
+    <tbody>
+      {% for enrollment in enrollment_rows %}
+        <tr>
+          <td><a href="{{ enrollment.get_absolute_url }}">{{ enrollment.enrollment_code }}</a></td>
+          <td>{{ enrollment.course.course_code }} - {{ enrollment.course.name }}<br><span class="small text-muted">{{ enrollment.primary_trainer.full_name|default:"Unassigned" }} / joined {{ enrollment.join_date|date:"d-m-Y" }}</span></td>
+          <td>{% for schedule in enrollment.schedules.all %}{{ schedule.get_day_of_week_display }} {{ schedule.start_time|time:"H:i" }}-{{ schedule.end_time|time:"H:i" }}<br>{% empty %}<span class="text-muted">Ad-hoc / walk-in</span>{% endfor %}</td>
+          {% if perms.progress.view_enrollmenttopicprogress %}<td><a href="{% url 'progress:progress_detail' enrollment.pk %}">{{ enrollment.progress_snapshot.attended_hours }} hours</a><br><span class="small text-muted">{% if enrollment.progress_snapshot.academic_percentage is not None %}{{ enrollment.progress_snapshot.academic_percentage }}% syllabus{% else %}Syllabus not configured{% endif %}</span></td>{% endif %}
+          {% if perms.fees.view_feeaccount %}<td>{% if enrollment.fee_summary %}<a href="{{ enrollment.fee_summary.get_absolute_url }}">&#8377;{{ enrollment.fee_summary.paid_total|floatformat:2 }} paid</a><br><span class="small text-muted">&#8377;{{ enrollment.fee_summary.balance|floatformat:2 }} balance</span>{% else %}<span class="text-muted">Account pending</span>{% endif %}</td>{% endif %}
+          <td>{% if enrollment.status == "ACTIVE" %}<span class="badge badge-success">Active</span>{% elif enrollment.status == "COMPLETED" %}<span class="badge badge-info">Completed</span>{% elif enrollment.status == "ON_HOLD" %}<span class="badge badge-warning">On hold</span>{% else %}<span class="badge badge-secondary">{{ enrollment.get_status_display }}</span>{% endif %}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ enrollment.get_absolute_url }}">View</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

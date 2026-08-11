@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Fee accounts | Institute ERP{% endblock %}
+{% block topbar_title %}Fee management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs">Fees / Accounts</span>{% endblock %}
+{% block page_title %}Fee accounts{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Enrollment-level pricing, collections, balances and due status.</p>{% endblock %}
+{% block page_actions %}{% if perms.fees.add_payment %}<a class="btn btn-primary" href="{% url 'fees:collect' %}">Collect payment</a>{% endif %}{% endblock %}
+{% block content %}
+  {% include "fees/_account_filters.html" %}
+  <section class="panel">
+    {% include "fees/_account_table.html" %}
+    {% include "fees/_pagination.html" %}
+  </section>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.full_name }}{% else %}Add student{% endif %} | Institute ERP{% endblock %}
+{% block topbar_title %}Student management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'students:student_list' %}">Students</a> / {% if object %}<a href="{% url 'students:student_detail' object.pk %}">{{ object.student_code }}</a> / Edit{% else %}Add{% endif %}</span>{% endblock %}
+{% block page_title %}{% if object %}Edit student{% else %}Add student{% endif %}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{% if object %}Update {{ object.student_code }} without changing the permanent student code.{% else %}Create the person once; course participation is added separately as enrollments.{% endif %}</p>{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" novalidate class="card form-card">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger m-3" role="alert"><strong>Please correct the form.</strong>{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="form-section" aria-labelledby="student-record-heading">
+    <div class="form-section-title"><h2 id="student-record-heading">Student record</h2><p>Identity, category, branch, joining date, and record status.</p></div>
+    <div class="form-grid">
+      {% include "students/_field.html" with field=form.first_name %}
+      {% include "students/_field.html" with field=form.last_name %}
+      {% include "students/_field.html" with field=form.reference_number %}
+      {% include "students/_field.html" with field=form.category %}
+      {% include "students/_field.html" with field=form.branch %}
+      {% include "students/_field.html" with field=form.joining_date %}
+      {% include "students/_field.html" with field=form.status %}
+      {% include "students/_field.html" with field=form.photo %}
+      {% include "students/_field.html" with field=form.date_of_birth %}
+      {% include "students/_field.html" with field=form.gender %}
+    </div>
+  </section>
+
+  <section class="form-section" aria-labelledby="contact-heading">
+    <div class="form-section-title"><h2 id="contact-heading">Contact and address</h2><p>How the institute can contact the student.</p></div>
+    <div class="form-grid">
+      {% include "students/_field.html" with field=form.phone %}
+      {% include "students/_field.html" with field=form.alternate_phone %}
+      {% include "students/_field.html" with field=form.email column_class="col-12" %}
+      {% include "students/_field.html" with field=form.address_line_1 column_class="col-12" %}
+      {% include "students/_field.html" with field=form.address_line_2 column_class="col-12" %}
+      {% include "students/_field.html" with field=form.city %}
+      {% include "students/_field.html" with field=form.state %}
+      {% include "students/_field.html" with field=form.pincode %}
+    </div>
+  </section>
+
+  <section class="form-section" aria-labelledby="background-heading">
+    <div class="form-section-title"><h2 id="background-heading">Education, work, and guardian</h2><p>Optional context that helps the institute support the student.</p></div>
+    <div class="form-grid">
+      {% include "students/_field.html" with field=form.qualification %}
+      {% include "students/_field.html" with field=form.institution_name %}
+      {% include "students/_field.html" with field=form.company_name %}
+      {% include "students/_field.html" with field=form.occupation %}
+      {% include "students/_field.html" with field=form.guardian_name %}
+      {% include "students/_field.html" with field=form.guardian_phone %}
+      {% include "students/_field.html" with field=form.notes column_class="col-12" %}
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn-outline-secondary" href="{% if object %}{% url 'students:student_detail' object.pk %}{% else %}{% url 'students:student_list' %}{% endif %}">Cancel</a>
+    <button class="btn btn-primary" type="submit">{% if object %}Save changes{% else %}Create student{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

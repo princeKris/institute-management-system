@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Correct Time Segment | Institute ERP{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'attendance/attendance.css' %}">{% endblock %}
+{% block topbar_title %}Attendance operations{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'attendance:attendance_today' %}">Attendance</a> / <a href="{{ attendance_record.get_absolute_url }}">{{ attendance_record.date|date:"d-m-Y" }}</a> / Correct time segment</span>{% endblock %}
+{% block page_title %}Correct attendance time segment{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ attendance_record.enrollment.student.full_name }} &middot; {{ attendance_record.enrollment.enrollment_code }}. The original and corrected values are retained in the audit log.</p>{% endblock %}
+
+{% block content %}
+<form method="post" class="card form-card" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger m-3" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <section class="form-section">
+    <div class="form-section-title"><h2>Actual session time</h2><p>Correct only the erroneous time, trainer or note. Check-out may be left blank for an open segment.</p></div>
+    <div class="form-grid">
+      <div class="col-12 col-md-6">{% include "attendance/_field.html" with field=form.check_in %}</div>
+      <div class="col-12 col-md-6">{% include "attendance/_field.html" with field=form.check_out %}</div>
+      <div class="col-12 col-md-6">{% include "attendance/_field.html" with field=form.trainer %}</div>
+      <div class="col-12">{% include "attendance/_field.html" with field=form.notes %}</div>
+    </div>
+  </section>
+  <section class="form-section">
+    <div class="form-section-title"><h2>Audit reason</h2><p>Explain why this historical time entry needs correction.</p></div>
+    {% include "attendance/_field.html" with field=form.reason %}
+  </section>
+  <div class="form-actions"><a class="btn btn-outline-secondary" href="{{ attendance_record.get_absolute_url }}">Cancel</a><button class="btn btn-primary" type="submit">Save audited correction</button></div>
+</form>
+{% endblock %}

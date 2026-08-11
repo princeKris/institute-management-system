@@ -1,0 +1,45 @@
+# Virtual environments and local tooling
+.venv/
+venv/
+env/
+.agents/
+.codex/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data: never publish institute records or uploaded photos
+*.sqlite3
+*.sqlite3-*
+media/
+backups/
+logs/
+.institute-control.json
+.institute-operation.lock
+.institute-operation.json
+.institute-restore-*/
+
+# Generated assets and reports
+staticfiles/
+*.log
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

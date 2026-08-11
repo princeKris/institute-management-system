@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit topic{% else %}Add topic{% endif %} · {{ module.title }}{% endblock %}
+{% block topbar_title %}Academics{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'academics:course_list' %}">Courses</a> / <a href="{{ course.get_absolute_url }}">{{ course.course_code }}</a> / {{ module.title }}</div>{% endblock %}
+{% block page_title %}{% if object %}Edit topic{% else %}Add topic{% endif %}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ course.course_code }} · {{ module.sequence }}. {{ module.title }}</p>{% endblock %}
+
+{% block content %}
+<div style="width:min(100%,52rem);margin:0 auto;">
+    <div class="card shadow-sm">
+      <div class="card-header bg-body">
+        <h1 class="h4 mb-1">{% if object %}Edit topic{% else %}Add topic{% endif %}</h1>
+        <div class="small text-muted">{{ course.course_code }} · {{ module.sequence }}. {{ module.title }}</div>
+      </div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "academics/_form_fields.html" %}
+          <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" href="{{ course.get_absolute_url }}{% if object %}#topic-{{ object.pk }}{% else %}#module-{{ module.pk }}{% endif %}">Cancel</a>
+            <button class="btn btn-primary" type="submit">{% if object %}Save changes{% else %}Add topic{% endif %}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+</div>
+{% endblock %}

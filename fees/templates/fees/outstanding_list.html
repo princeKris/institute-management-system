@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Outstanding fees | Institute ERP{% endblock %}
+{% block topbar_title %}Fee management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'fees:account_list' %}">Fees</a> / Outstanding</span>{% endblock %}
+{% block page_title %}Outstanding fees{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Current unpaid balance: <strong>&#8377;{{ outstanding_total|floatformat:2 }}</strong></p>{% endblock %}
+{% block page_actions %}{% if perms.fees.add_payment %}<a class="btn btn-primary" href="{% url 'fees:collect' %}">Collect payment</a>{% endif %}{% endblock %}
+{% block content %}
+  {% include "fees/_account_filters.html" %}
+  <section class="panel">
+    {% include "fees/_account_table.html" %}
+    {% include "fees/_pagination.html" %}
+  </section>
+{% endblock %}

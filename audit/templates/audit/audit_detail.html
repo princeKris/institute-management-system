@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Audit event {{ audit_log.pk }} | Institute ERP{% endblock %}
+{% block topbar_title %}Administration{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'audit:audit_list' %}">Audit log</a> / Event {{ audit_log.pk }}</span>{% endblock %}
+{% block page_title %}Audit event{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Immutable event recorded {{ audit_log.created_at|date:"d-m-Y H:i:s" }}.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'audit:audit_list' %}">Back to audit log</a>{% endblock %}
+
+{% block content %}
+<section class="panel detail-card">
+  <dl class="detail-list">
+    <div><dt>Action</dt><dd><span class="badge badge-info">{{ audit_log.action }}</span></dd></div>
+    <div><dt>User</dt><dd>{% if audit_log.user %}{{ audit_log.user.get_username }}{% else %}System / deleted user{% endif %}</dd></div>
+    <div><dt>Object type</dt><dd>{{ audit_log.object_type }}</dd></div>
+    <div><dt>Object ID</dt><dd>{{ audit_log.object_id }}</dd></div>
+    <div class="col-12"><dt>Description</dt><dd>{{ audit_log.description|default:"No description provided"|linebreaksbr }}</dd></div>
+  </dl>
+</section>
+
+<div class="detail-grid">
+  <section class="panel detail-card" aria-labelledby="before-state-heading">
+    <h2 id="before-state-heading">Before</h2>
+    {% if audit_log.before_data %}<pre style="margin:0;overflow:auto;white-space:pre-wrap;word-break:break-word;"><code>{{ before_json }}</code></pre>{% else %}<p class="text-muted mb-0">No prior state recorded.</p>{% endif %}
+  </section>
+  <section class="panel detail-card" aria-labelledby="after-state-heading">
+    <h2 id="after-state-heading">After</h2>
+    {% if audit_log.after_data %}<pre style="margin:0;overflow:auto;white-space:pre-wrap;word-break:break-word;"><code>{{ after_json }}</code></pre>{% else %}<p class="text-muted mb-0">No resulting state recorded.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

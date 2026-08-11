@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Installments {{ account.enrollment.enrollment_code }} | Institute ERP{% endblock %}
+{% block topbar_title %}Fee management{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs"><a href="{% url 'fees:account_detail' account.pk %}">{{ account.enrollment.enrollment_code }}</a> / Installments</span>{% endblock %}
+{% block page_title %}Installment plan{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Final fee &#8377;{{ account.final_fee|floatformat:2 }}. A non-empty plan must total this amount exactly.</p>{% endblock %}
+{% block content %}
+  {% if plan_frozen %}<div class="alert alert-warning">This plan is frozen because a receipt has already been issued, including a void receipt.</div>{% endif %}
+  <form method="post" novalidate class="card form-card">{% csrf_token %}{{ formset.management_form }}{% if formset.non_form_errors %}<div class="alert alert-danger m-3">{{ formset.non_form_errors }}</div>{% endif %}
+    <section class="form-section"><div class="form-section-title"><h2>Payment schedule</h2><p>Rows are numbered in this order. Tick remove to omit an existing row; leave extra rows empty when unused.</p></div>
+      {% for form in formset %}<div class="panel mb-3"><div class="panel-header"><h3>Installment {{ forloop.counter }}</h3>{% if form.DELETE %}<div class="form-check">{{ form.DELETE }} <label for="{{ form.DELETE.id_for_label }}">Remove</label></div>{% endif %}</div><div class="form-grid">{% include "fees/_field.html" with field=form.title %}{% include "fees/_field.html" with field=form.due_date %}{% include "fees/_field.html" with field=form.amount %}</div>{% include "fees/_field.html" with field=form.notes %}</div>{% endfor %}
+    </section><div class="form-actions"><a class="btn btn-outline-secondary" href="{% url 'fees:account_detail' account.pk %}">Cancel</a>{% if not plan_frozen %}<button class="btn btn-primary" type="submit">Save complete plan</button>{% endif %}</div>
+  </form>
+{% endblock %}

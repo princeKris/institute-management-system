@@ -1,0 +1,22 @@
+<div class="table-responsive">
+  <table class="table">
+    <thead><tr><th>Student / enrollment</th><th>Course</th><th>Branch</th><th class="text-end">Final fee</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Status</th><th>Due</th><th></th></tr></thead>
+    <tbody>
+      {% for account in accounts %}
+        <tr>
+          <td><a href="{% url 'fees:account_detail' account.pk %}">{{ account.enrollment.student.full_name }}</a><br><span class="small text-muted">{{ account.enrollment.student.student_code }} &middot; {{ account.enrollment.enrollment_code }}</span></td>
+          <td>{{ account.enrollment.course.course_code }}<br><span class="small text-muted">{{ account.enrollment.course.name }}</span></td>
+          <td>{{ account.enrollment.branch.branch_name }}</td>
+          <td class="text-end">&#8377;{{ account.final_fee|floatformat:2 }}</td>
+          <td class="text-end">&#8377;{{ account.paid_total|floatformat:2 }}</td>
+          <td class="text-end"><strong>&#8377;{{ account.balance|floatformat:2 }}</strong></td>
+          <td>{% if account.fee_status == "PAID" %}<span class="badge badge-success">Paid</span>{% elif account.fee_status == "PARTIALLY_PAID" %}<span class="badge badge-warning">Partially paid</span>{% else %}<span class="badge badge-secondary">Unpaid</span>{% endif %}</td>
+          <td>{% if account.due_state == "OVERDUE" %}<span class="badge badge-danger">Overdue</span>{% elif account.due_state == "DUE_TODAY" %}<span class="badge badge-warning">Due today</span>{% elif account.due_state == "DUE_SOON" %}<span class="badge badge-info">Due soon</span>{% elif account.due_state == "SETTLED" %}<span class="badge badge-success">Settled</span>{% elif account.due_state == "UPCOMING" %}<span class="badge badge-secondary">Upcoming</span>{% else %}<span class="text-muted">No plan</span>{% endif %}</td>
+          <td><div class="table-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'fees:account_detail' account.pk %}">View</a>{% if perms.fees.add_payment and account.balance > 0 %}<a class="btn btn-sm btn-primary" href="{% url 'fees:payment_create' account.pk %}">Collect</a>{% endif %}</div></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9"><div class="empty-inline">No fee accounts match these filters.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
