@@ -108,15 +108,21 @@ TIME_ZONE = "Asia/Kolkata"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATICFILES_STORAGE = (
+    "whitenoise.storage.CompressedStaticFilesStorage"
+    if DEBUG or not IS_PRODUCTION
+    else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+)
+STATICFILES_STORAGE_BACKEND = STATICFILES_STORAGE
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": STATICFILES_STORAGE_BACKEND,
     },
 }
 MEDIA_URL = "media/"
@@ -144,3 +150,9 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_SSL
 SECURE_HSTS_PRELOAD = env_bool("INSTITUTE_HSTS_PRELOAD", False) if SECURE_SSL else False
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# In your test settings or conftest
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
