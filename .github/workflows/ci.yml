@@ -59,7 +59,11 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
 
       - name: Collect static files
-        run: python manage.py collectstatic --noinput --clear
+        run: python manage.py collectstatic --noinput --clear --verbosity 2
+
+      - name: Verify static files
+        run: |
+          python -c "from django.contrib.staticfiles import finders; print('app.css:', finders.find('css/app.css'))"
 
       - name: Run test suite
         run: python manage.py test --verbosity 1
